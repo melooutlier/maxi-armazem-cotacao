@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BarChart3, Eye, EyeOff, Info, LockKeyhole, MapPinned, Package, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, Eye, EyeOff, LockKeyhole, MapPinned, Package, UserRound } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -122,10 +122,6 @@ function AuthPage() {
             </Button>
             {setupAvailable && <Button type="button" variant="ghost" className="h-9 w-full text-sm text-emerald-100 hover:bg-white/10 hover:text-white" onClick={() => setMode(isSetup ? "login" : "setup")}>{isSetup ? "Já tenho uma conta" : "Criar primeiro administrador"}</Button>}
           </form>
-          <p className="mx-auto mt-5 flex max-w-[390px] shrink-0 items-center justify-center gap-2 text-xs text-emerald-50/75 sm:mt-6 sm:text-sm">
-            <Info className="h-4 w-4 shrink-0" />
-            {isSetup ? "Esta opção fica indisponível depois de criar o primeiro administrador." : "As contas são criadas pelo administrador do sistema."}
-          </p>
         </section>
         <aside className="relative hidden min-h-0 overflow-hidden lg:flex lg:flex-col lg:justify-center lg:px-10 xl:px-12">
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1600&q=85')" }} />
