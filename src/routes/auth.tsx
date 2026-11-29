@@ -45,7 +45,46 @@ function AuthPage() {
       setSetupAvailable(available);
       if (available) setMode("setup");
     }).catch(() => { /* Fail closed on an unavailable administrator count. */ });
-    return (
+    return () => { active = false; };
+  }, [getStatus]);
+
+  const isSetup = mode === "setup" && setupAvailable;
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    if (isSetup && password !== confirmPassword) {
+      toast.error("As palavras-passe não coincidem.");
+      return;
+    }
+    const schema = isSetup ? setupCredentialsSchema : loginCredentialsSchema;
+    if (!schema.safeParse({ username, password }).success) {
+      toast.error(INVALID_CREDENTIALS);
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await login({ data: { action: isSetup ? "bootstrap" : "login", username, password } });
+      if ("error" in result) {
+        toast.error(result.error);
+        return;
+      }
+      const { error } = await supabase.auth.setSession(result.session);
+      if (error) {
+        toast.error(INVALID_CREDENTIALS);
+        return;
+      }
+      setPassword("");
+      setConfirmPassword("");
+      await navigate({ to: "/" });
+    } catch {
+      toast.error(INVALID_CREDENTIALS);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#eaf8f2] px-4 py-8 sm:px-6">
       <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-[48%] h-72 w-72 rounded-full bg-[#bcebd7]/50 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#c7f2df]/70 blur-3xl" />
