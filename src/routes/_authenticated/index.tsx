@@ -164,6 +164,19 @@ function Workspace() {
     "Data": "Date",
     "Quantidade": "Quantity",
     "Código do produto": "Product code",
+    "Nome da empresa actualizado.": "Company name updated.",
+    "Seleccione um ficheiro de imagem válido.": "Please select a valid image file.",
+    "A imagem não pode ultrapassar 5 MB.": "The image must not exceed 5 MB.",
+    "Produto removido do catálogo.": "Product removed from catalogue.",
+    "Estado da encomenda actualizado.": "Order status updated.",
+    "Não foi possível finalizar a encomenda.": "Could not complete the order.",
+    "Não foi possível criar a rota.": "Could not create the route.",
+    "Não foi possível guardar a conta.": "Could not save the account.",
+    "Não foi possível carregar a imagem: ": "Could not upload image: ",
+    "Tem a certeza de que pretende eliminar a empresa ": "Are you sure you want to delete company ",
+    "Remover a marca ": "Remove brand ",
+    "Remover a categoria ": "Remove category ",
+    "Tem a certeza de que pretende remover ": "Are you sure you want to remove ",
   };
   const t = (value: string) => language === "en" ? (translations[value] ?? value) : value;
   useEffect(() => { window.localStorage.setItem("nespection-language", language); document.documentElement.lang = language; }, [language]);
@@ -265,12 +278,12 @@ function Workspace() {
         ? current.map((item) => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
         : [...current, { product, quantity: 1 }];
     });
-    toast.success("Produto adicionado ao carrinho.");
+    toast.success(t("Produto adicionado ao carrinho."));
   }
 
   async function finalizeOrder() {
-    if (!companyId) { toast.error("Seleccione a empresa da encomenda."); return; }
-    if (!cart.length) { toast.error("Adicione pelo menos um produto."); return; }
+    if (!companyId) { toast.error(t("Seleccione a empresa da encomenda.")); return; }
+    if (!cart.length) { toast.error(t("Adicione pelo menos um produto.")); return; }
     setBusy(true);
     let draftOrderId: string | null = null;
     try {
@@ -284,7 +297,7 @@ function Workspace() {
       if (submitError) throw submitError;
       draftOrderId = null;
       setCart([]); setCompanyId(""); setCartOpen(false); setPage("history");
-      toast.success("Encomenda guardada com sucesso.");
+      toast.success(t("Encomenda guardada com sucesso."));
       await loadData();
     } catch (error) {
       if (draftOrderId) await supabase.from("orders").delete().eq("id", draftOrderId);
@@ -311,7 +324,7 @@ function Workspace() {
   }
 
   async function createRoute() {
-    if (!assignedUser || !routeCompanyIds.length) { toast.error("Escolha o responsável e pelo menos uma empresa."); return; }
+    if (!assignedUser || !routeCompanyIds.length) { toast.error(t("Escolha o responsável e pelo menos uma empresa.")); return; }
     setBusy(true);
     try {
       const { data: route, error } = await supabase.from("daily_routes").insert({ route_date: routeDate, assigned_user_id: assignedUser, created_by: userId }).select().single();
@@ -319,7 +332,7 @@ function Workspace() {
       const { error: visitsError } = await supabase.from("route_visits").insert(routeCompanyIds.map((id, index) => ({ route_id: route.id, company_id: id, position: index })));
       if (visitsError) throw visitsError;
       setRouteCompanyIds([]);
-      toast.success("Rota diária atribuída.");
+      toast.success(t("Rota diária atribuída."));
       await loadData();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível criar a rota."); }
     finally { setBusy(false); }
@@ -333,13 +346,13 @@ function Workspace() {
       completed_at: status === "completed" ? now : status === "not_visited" ? now : null,
       updated_at: now,
     }).eq("id", visit.id);
-    if (error) toast.error(error.message); else { toast.success("Estado da visita actualizado."); await loadData(); }
+    if (error) toast.error(error.message); else { toast.success(t("Estado da visita actualizado.")); await loadData(); }
   }
 
   async function addCompany() {
     if (!newCompany.trim()) return;
     const { error } = await supabase.from("companies").insert({ name: newCompany.trim() });
-    if (error) toast.error(error.message); else { setNewCompany(""); await loadData(); toast.success("Empresa cadastrada."); }
+    if (error) toast.error(error.message); else { setNewCompany(""); await loadData(); toast.success(t("Empresa cadastrada.")); }
   }
 
   async function toggleCompany(company: Company) {
@@ -351,14 +364,14 @@ function Workspace() {
     if (!editingCompany || !editedCompanyName.trim()) return;
     const { error } = await supabase.from("companies").update({ name: editedCompanyName.trim() }).eq("id", editingCompany.id);
     if (error) toast.error(error.message);
-    else { toast.success("Nome da empresa actualizado."); setEditingCompany(null); setEditedCompanyName(""); await loadData(); }
+    else { toast.success(t("Nome da empresa actualizado.")); setEditingCompany(null); setEditedCompanyName(""); await loadData(); }
   }
 
   async function deleteCompany(company: Company) {
     setConfirmation({ message: "Tem a certeza de que pretende eliminar a empresa \"" + company.name + "\"? Esta acção não pode ser desfeita.", action: async () => {
       const { error } = await supabase.from("companies").delete().eq("id", company.id);
       if (error) toast.error(error.message.includes("companies") || error.code === "23503" ? "Não é possível eliminar esta empresa porque já está associada a encomendas ou rotas. Pode desactivá-la." : error.message);
-      else { toast.success("Empresa eliminada."); await loadData(); }
+      else { toast.success(t("Empresa eliminada.")); await loadData(); }
     }});
   }
 
@@ -381,7 +394,7 @@ function Workspace() {
       else {
         if (brandFilter === brand.id) setBrandFilter("all");
         if (productForm.brand_id === brand.id) setProductForm(current => ({ ...current, brand_id: "" }));
-        toast.success("Marca removida.");
+        toast.success(t("Marca removida."));
         await loadData();
       }
     }});
@@ -394,7 +407,7 @@ function Workspace() {
       else {
         if (categoryFilter === category.id) setCategoryFilter("all");
         if (productForm.category_id === category.id) setProductForm(current => ({ ...current, category_id: "" }));
-        toast.success("Categoria removida.");
+        toast.success(t("Categoria removida."));
         await loadData();
       }
     }});
@@ -405,11 +418,11 @@ function Workspace() {
     let imageUrl = productForm.image_url || null;
     if (productImageFile) {
       if (!productImageFile.type.startsWith("image/")) {
-        toast.error("Seleccione um ficheiro de imagem válido.");
+        toast.error(t("Seleccione um ficheiro de imagem válido."));
         return;
       }
       if (productImageFile.size > 5 * 1024 * 1024) {
-        toast.error("A imagem não pode ultrapassar 5 MB.");
+        toast.error(t("A imagem não pode ultrapassar 5 MB."));
         return;
       }
       const extension = productImageFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -463,13 +476,13 @@ function Workspace() {
     setConfirmation({ message: "Tem a certeza de que pretende remover \"" + product.name + "\" do catálogo? Os registos das encomendas antigas serão preservados.", action: async () => {
       const { error } = await supabase.from("products").delete().eq("id", product.id);
       if (error) toast.error(error.message);
-      else { if (editingProduct?.id === product.id) cancelProductEdit(); toast.success("Produto removido do catálogo."); await loadData(); }
+      else { if (editingProduct?.id === product.id) cancelProductEdit(); toast.success(t("Produto removido do catálogo.")); await loadData(); }
     }});
   }
 
   async function updateOrderStatus(order: Order, status: Order["status"]) {
     const { error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", order.id);
-    if (error) toast.error(error.message); else { toast.success("Estado da encomenda actualizado."); await loadData(); }
+    if (error) toast.error(error.message); else { toast.success(t("Estado da encomenda actualizado.")); await loadData(); }
   }
 
   async function saveUser(event: React.FormEvent) {
