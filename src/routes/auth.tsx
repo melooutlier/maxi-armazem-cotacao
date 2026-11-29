@@ -12,10 +12,10 @@ import { INVALID_CREDENTIALS, loginCredentialsSchema, setupCredentialsSchema } f
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar | NESPECTION" },
-      { name: "description", content: "Acesso ao sistema NESPECTION." },
-      { property: "og:title", content: "Entrar | NESPECTION" },
-      { property: "og:description", content: "Acesso à plataforma NESPECTION." },
+      { title: "Entrar | Maxi Armazém" },
+      { name: "description", content: "Acesso ao sistema Maxi Armazém." },
+      { property: "og:title", content: "Entrar | Maxi Armazém" },
+      { property: "og:description", content: "Acesso à plataforma Maxi Armazém." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -95,7 +95,7 @@ function AuthPage() {
               <Package className="h-9 w-9 text-[#003d2b]" strokeWidth={2.4} />
             </div>
             <div className="h-12 w-px bg-white/25" />
-            <span className="text-[25px] font-extrabold leading-[1.05] tracking-wide sm:text-[29px]">NESPECTION</span>
+            <span className="text-[25px] font-extrabold leading-[1.05] tracking-wide sm:text-[29px]">MAXI<span className="block">ARMAZÉM</span></span>
           </div>
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight sm:text-[40px]">{isSetup ? "Configurar acesso" : "Acesso ao sistema"}</h1>
@@ -146,7 +146,7 @@ function AuthPage() {
               ))}
             </div>
           </div>
-          <div aria-hidden="true" className="absolute -bottom-20 -right-16 h-64 w-64 rotate-12 rounded-[42px] border-[22px] border-[#19d875]/45" />
+          <div aria-hidden="true" className="absolute -bottom-24 -right-10 h-72 w-72 rotate-[30deg] rounded-[36px] border-[18px] border-[#2ee883]/55 bg-[#0f6b42]/40" />
         </aside>
       </div>
     </main>
