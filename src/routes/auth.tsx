@@ -12,10 +12,10 @@ import { INVALID_CREDENTIALS, loginCredentialsSchema, setupCredentialsSchema } f
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar | Maxi Armazém" },
-      { name: "description", content: "Acesso ao sistema Maxi Armazém." },
-      { property: "og:title", content: "Entrar | Maxi Armazém" },
-      { property: "og:description", content: "Acesso à plataforma Maxi Armazém." },
+      { title: "Entrar | NESPECTION" },
+      { name: "description", content: "Acesso ao sistema NESPECTION." },
+      { property: "og:title", content: "Entrar | NESPECTION" },
+      { property: "og:description", content: "Acesso à plataforma NESPECTION." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
