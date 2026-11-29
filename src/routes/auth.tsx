@@ -95,7 +95,7 @@ function AuthPage() {
               <Package className="h-9 w-9 text-[#003d2b]" strokeWidth={2.4} />
             </div>
             <div className="h-12 w-px bg-white/25" />
-            <span className="text-[25px] font-extrabold leading-[1.05] tracking-wide sm:text-[29px]">MAXI<span className="block">ARMAZÉM</span></span>
+            <span className="text-[25px] font-extrabold leading-[1.05] tracking-wide sm:text-[29px]">NESPECTION</span>
           </div>
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight sm:text-[40px]">{isSetup ? "Configurar acesso" : "Acesso ao sistema"}</h1>
