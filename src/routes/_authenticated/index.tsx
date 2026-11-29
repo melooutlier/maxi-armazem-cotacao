@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ShoppingCart, UserRound } from "lucide-react";
+import { Bell, BarChart3, Building2, ChevronDown, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Package, Route as RouteIcon, ShoppingCart, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -18,10 +18,10 @@ type Page = "home" | "dashboard" | "orders" | "routes" | "catalog" | "companies"
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [
-    { title: "NESPECTION | Gestão de operações" },
-    { name: "description", content: "Gestão de encomendas, catálogo e rotas da equipa NESPECTION." },
-    { property: "og:title", content: "NESPECTION | Gestão de operações" },
-    { property: "og:description", content: "Gestão de encomendas, catálogo e rotas da equipa NESPECTION." },
+    { title: "Maxi Armazém | Gestão de operações" },
+    { name: "description", content: "Gestão de encomendas, catálogo e rotas da equipa Maxi Armazém." },
+    { property: "og:title", content: "Maxi Armazém | Gestão de operações" },
+    { property: "og:description", content: "Gestão de encomendas, catálogo e rotas da equipa Maxi Armazém." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -359,20 +359,27 @@ function Workspace() {
     ? [{ id: "dashboard", label: "Painel de controlo" }, { id: "orders", label: "Encomendas" }, { id: "routes", label: "Rotas" }, { id: "catalog", label: "Produtos e marcas" }, { id: "companies", label: "Empresas" }, { id: "users", label: "Utilizadores" }, { id: "history", label: "Histórico e relatórios" }]
     : [{ id: "orders", label: "Encomendas" }, { id: "routes", label: "Rotas" }, { id: "history", label: "Histórico" }];
 
-  if (loading) return <main className="grid min-h-screen place-items-center bg-slate-50 text-slate-600">A carregar NESPECTION…</main>;
+  if (loading) return <main className="grid min-h-screen place-items-center bg-slate-50 text-slate-600">A carregar Maxi Armazém…</main>;
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-          <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-700">NESPECTION</p><h1 className="text-xl font-bold">Gestão de Encomendas e Rotas</h1></div>
-          <div className="flex items-center gap-3 text-sm"><span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2"><UserRound className="h-4 w-4 text-slate-500" aria-hidden="true" /><span>{username}</span></span><button className="rounded-lg border px-3 py-2 hover:bg-slate-50" onClick={() => void supabase.auth.signOut().then(() => window.location.assign("/auth"))}>Sair</button></div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-7xl px-4 py-8">
+    <main className="min-h-screen bg-[#f4f7f6] text-slate-900">
+      <div className="flex min-h-screen">
+        <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-[#003d2b] text-white md:flex">
+          <div className="flex items-center gap-3 px-5 py-6"><div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-[#28e47b] to-[#00a85a]"><Package className="size-7 text-[#003d2b]" strokeWidth={2.4}/></div><span className="text-lg font-extrabold leading-tight">MAXI<span className="block">ARMAZÉM</span></span></div>
+          <nav className="flex-1 space-y-1 px-3">{nav.map(item=>{const Icon=ICONS[item.id]??Package;const active=page===item.id||(page==="home"&&item===nav[0]);return <button key={item.id} onClick={()=>setPage(item.id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${active?"bg-[#0bbf62] text-white":"text-emerald-50/85 hover:bg-white/10"}`}><Icon className="size-[18px] shrink-0"/>{item.label}</button>})}</nav>
+          <div className="m-3 flex items-center gap-3 rounded-xl px-2 py-3"><span className="grid size-9 place-items-center rounded-full bg-white text-[#003d2b]"><UserRound className="size-5"/></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{username}</p><p className="text-xs text-emerald-50/70">{isAdmin?"Administrador":"Utilizador"}</p></div><button aria-label="Sair" title="Sair" onClick={() => void supabase.auth.signOut().then(() => window.location.assign("/auth"))} className="rounded-md p-1.5 hover:bg-white/10"><LogOut className="size-4"/></button></div>
+        </aside>
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 border-b bg-white">
+            <div className="flex items-center justify-between gap-4 px-6 py-4">
+              <h1 className="truncate text-lg font-bold">Gestão de Encomendas e Rotas</h1>
+              <div className="flex shrink-0 items-center gap-4 text-sm"><Bell className="size-5 text-slate-600" aria-hidden="true"/><span className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium">{username} · {isAdmin?"Administrador":"Utilizador"}<ChevronDown className="size-4"/></span><button className="rounded-lg border px-3 py-2 hover:bg-slate-50 md:hidden" onClick={() => void supabase.auth.signOut().then(() => window.location.assign("/auth"))}>Sair</button></div>
+            </div>
+            <nav className="flex gap-2 overflow-x-auto px-4 pb-3 md:hidden">{nav.map(item=><button key={item.id} onClick={()=>setPage(item.id)} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${page===item.id?"bg-[#0bbf62] text-white":"bg-slate-100 text-slate-700"}`}>{item.label}</button>)}</nav>
+          </header>
+          <div className="px-6 py-6">
         <section className="min-w-0">
-          {page !== "home" && <div className="mb-5"><button onClick={() => setPage("home")} className="inline-flex items-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">← Menu principal</button></div>}
-          {page === "home" && <div className="mx-auto max-w-5xl py-8"><div className="mb-8 text-center"><h2 className="text-3xl font-bold tracking-tight">Menu principal</h2><p className="mt-2 text-slate-500">Seleccione a área que pretende abrir.</p></div><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{nav.map((item) => <button key={item.id} onClick={() => setPage(item.id)} className="group flex min-h-44 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm transition hover:-translate-y-1 hover:border-emerald-600 hover:shadow-md"><span className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-2xl font-bold text-emerald-700">{({dashboard:"▦",orders:"▤",routes:"⌖",catalog:"▧",companies:"⌂",users:"♙",history:"◷"} as Record<string,string>)[item.id]}</span><span className="text-lg font-semibold text-slate-900">{item.label}</span><span className="mt-2 text-sm text-slate-500">Abrir secção</span></button>)}</div></div>}
+          {page === "home" && <div className="space-y-6"><div><h2 className="text-2xl font-bold">Bom dia, {username} 👋</h2><p className="mt-1 text-sm text-slate-500">Controle encomendas, rotas, produtos e empresas do Maxi Armazém.</p></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Encomendas" value={visibleOrders.length}/><Metric label="Rotas" value={routes.length}/><Metric label="Produtos" value={products.filter(p=>p.active).length}/><Metric label="Empresas" value={activeCompanies.length}/></div><div><h3 className="mb-3 font-bold">Acesso rápido</h3><div className="grid gap-4 sm:grid-cols-2">{nav.filter(item=>item.id!=="dashboard").map(item=>{const Icon=ICONS[item.id]??Package;return <button key={item.id} onClick={()=>setPage(item.id)} className="flex items-center gap-4 rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-emerald-500"><Icon className="size-8 shrink-0 text-emerald-700"/><span className="min-w-0 flex-1"><span className="block font-semibold">{item.label}</span><span className="block text-xs text-slate-500">Abrir secção</span></span><ChevronRight className="size-5 text-slate-400"/></button>})}</div></div></div>}
           {page === "dashboard" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">Painel de controlo</h2><div className="grid gap-4 sm:grid-cols-3"><Metric label="Encomendas" value={orders.length}/><Metric label="Produtos activos" value={products.filter(p=>p.active).length}/><Metric label="Empresas activas" value={activeCompanies.length}/></div><div className="rounded-2xl border bg-white p-5"><h3 className="font-semibold">Operação</h3><p className="mt-2 text-sm text-slate-600">Acompanhe encomendas, atribua rotas diárias e mantenha o catálogo actualizado.</p></div></div>}
 
           {page === "orders" && <div className="space-y-5">
@@ -402,6 +409,8 @@ function Workspace() {
 
           {page === "history" && <div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">{isAdmin?"Histórico e relatórios":"Histórico"}</h2><p className="text-sm text-slate-500">{isAdmin?"Consulte todas as encomendas do sistema.":"Consulte as suas encomendas anteriores."}</p></div><select className="rounded-xl border bg-white px-3 py-2" value={historyFilter} onChange={e=>setHistoryFilter(e.target.value)}><option value="all">Todas as empresas</option>{companies.map(company=><option key={company.id} value={company.id}>{company.name}</option>)}</select></div><div className="space-y-3">{reportOrders.map(order=><article key={order.id} className="rounded-2xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{companies.find(c=>c.id===order.company_id)?.name ?? "Empresa"}</p><p className="text-xs text-slate-500">{new Date(order.created_at).toLocaleString("pt-MZ")} · {orderItems.filter(i=>i.order_id===order.id).length} produtos</p></div><div className="flex items-center gap-2">{order.status !== "submitted" && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{order.status}</span>}<button onClick={()=>void exportOrder(order)} className="rounded-lg border px-3 py-2 text-sm font-semibold">Exportar Excel</button></div></div><div className="mt-3 divide-y">{orderItems.filter(i=>i.order_id===order.id).map(item=><div key={item.id} className="flex justify-between gap-3 py-2 text-sm"><span>{item.product_code} · {item.product_name}</span><span className="font-semibold">{item.quantity.toFixed(2).replace(".",",")} {item.unit}</span></div>)}</div></article>)}{!reportOrders.length&&<Empty text="Ainda não existem encomendas neste histórico."/>}</div></div>}
         </section>
+          </div>
+        </div>
       </div>
       {confirmation && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 px-4 py-6" role="presentation">
         <section role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -417,6 +426,7 @@ function Workspace() {
   );
 }
 
+const ICONS: Record<string, typeof Package> = { dashboard: LayoutDashboard, orders: ClipboardList, routes: RouteIcon, catalog: Package, companies: Building2, users: Users, history: BarChart3 };
 function Metric({label,value}:{label:string;value:number}) { return <div className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>; }
 function Empty({text}:{text:string}) { return <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-500">{text}</div>; }
 function routeStatus(status: RouteVisit["status"]) { return ({ planned: "Planeada", in_progress: "Em curso", completed: "Concluída", not_visited: "Não realizada" } as Record<string,string>)[status] ?? status; }
