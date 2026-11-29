@@ -2,6 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { INVALID_CREDENTIALS, setupCredentialsSchema, verifyExactLogin, type LoginResult } from "./login-credentials";
 
+// First-admin setup is closed unless explicitly re-opened server-side.
+export function firstAdminSetupEnabled(): boolean {
+  return process.env["ALLOW_FIRST_ADMIN_SETUP"] === "true";
+}
+
 export async function administratorCount(): Promise<number | null> {
   const { count, error } = await supabaseAdmin.from("user_roles")
     .select("id", { count: "exact", head: true }).eq("role", "admin");
@@ -49,7 +54,7 @@ export async function authenticateUsername(
 
 export async function bootstrapAdministrator(input: unknown, url: string, key: string): Promise<LoginResult> {
   const parsed = setupCredentialsSchema.safeParse(input);
-  if (!parsed.success || await administratorCount() !== 0) return { error: INVALID_CREDENTIALS };
+  if (!parsed.success || !firstAdminSetupEnabled() || await administratorCount() !== 0) return { error: INVALID_CREDENTIALS };
   const { username, password } = parsed.data;
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email: `${crypto.randomUUID()}@users.maxi.local`,

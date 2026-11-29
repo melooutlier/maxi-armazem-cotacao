@@ -33,3 +33,5 @@ use the editor.
 - Keep shared inspection state in Lovable Cloud `visits` and `visit_items` tables, visible only to signed-in staff so the team can coordinate without exposing records publicly.
 - Use TanStack server functions for username authentication, with server-only privileged lookup and the existing Auth hash verifier; shared schemas reject transformed or overlong credentials before session creation.
 - Keep the atomic first-administrator database claim and provider throttling; do not replace either with client checks or in-memory state.
+- First-admin setup is off unless server env ALLOW_FIRST_ADMIN_SETUP="true"; login status returns only a boolean. Why: an open bootstrap lets any visitor become admin and counts leak role data.
+- has_role/is_staff answer only for auth.uid() (or service_role) and are not executable by anon. Why: prevents probing other accounts' roles.

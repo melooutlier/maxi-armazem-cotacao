@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { canCreateFirstAdmin } from "@/lib/first-admin";
 import { useServerFn } from "@tanstack/react-start";
 import { loginStatus, usernameLogin } from "@/lib/username-login.functions";
 import { INVALID_CREDENTIALS, loginCredentialsSchema, setupCredentialsSchema } from "@/lib/login-credentials";
@@ -42,7 +41,7 @@ function AuthPage() {
     let active = true;
     void getStatus().then((data) => {
       if (!active) return;
-      const available = canCreateFirstAdmin(data.adminCount);
+      const available = data.setupAvailable === true;
       setSetupAvailable(available);
       if (available) setMode("setup");
     }).catch(() => { /* Fail closed on an unavailable administrator count. */ });

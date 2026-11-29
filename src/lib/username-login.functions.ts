@@ -6,10 +6,11 @@ import { INVALID_CREDENTIALS, loginCredentialsSchema, setupCredentialsSchema, ty
 export const loginStatus = createServerFn({ method: "POST" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
   try {
-    const { administratorCount } = await import("./username-login.server");
-    return { adminCount: await administratorCount() };
+    const { administratorCount, firstAdminSetupEnabled } = await import("./username-login.server");
+    if (!firstAdminSetupEnabled()) return { setupAvailable: false };
+    return { setupAvailable: (await administratorCount()) === 0 };
   } catch {
-    return { adminCount: null };
+    return { setupAvailable: false };
   }
 });
 

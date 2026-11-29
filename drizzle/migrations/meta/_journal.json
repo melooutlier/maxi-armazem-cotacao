@@ -113,6 +113,13 @@
       "when": 1795770000000,
       "tag": "0015_product_image_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795971382445,
+      "tag": "0016_bind_role_checks_to_caller",
+      "breakpoints": true
     }
   ]
 }

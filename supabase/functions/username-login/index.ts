@@ -20,56 +20,11 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-    if (action === "status") {
-      const { count, error } = await admin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
-      if (error) return Response.json({ error: "Não foi possível verificar o primeiro acesso." }, { status: 500, headers: corsHeaders });
-      return Response.json({ adminCount: count ?? 0 }, { headers: corsHeaders });
-    }
+    if (action !== "login") return Response.json({ error: "Acção inválida." }, { status: 400, headers: corsHeaders });
 
     const username = String(body.username ?? "");
     const password = String(body.password ?? "");
 
-    if (action === "bootstrap") {
-      if (!usernamePattern.test(username)) {
-        return Response.json({ error: "O nome de utilizador deve ter 3 a 40 caracteres e usar apenas letras, números, ponto, hífen ou underscore." }, { headers: corsHeaders });
-      }
-      if (password.length < 8) {
-        return Response.json({ error: "A palavra-passe deve ter pelo menos 8 caracteres." }, { headers: corsHeaders });
-      }
-
-      const { count } = await admin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
-      if ((count ?? 0) > 0) {
-        return Response.json({ error: "O primeiro administrador já foi criado. Entre com a sua conta." }, { headers: corsHeaders });
-      }
-
-      const email = `${crypto.randomUUID()}@users.maxi.local`;
-      const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { username: username, display_name: username },
-      });
-      if (createError || !created.user) {
-        return Response.json({ error: createError?.message ?? "Não foi possível criar o primeiro administrador." }, { headers: corsHeaders });
-      }
-
-      const { error: claimError } = await admin.rpc("claim_first_admin", {
-        _user_id: created.user.id,
-        _username: username,
-      });
-      if (claimError) {
-        await admin.auth.admin.deleteUser(created.user.id);
-        return Response.json({ error: "O primeiro administrador já foi criado. Entre com a sua conta." }, { headers: corsHeaders });
-      }
-
-      const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error || !data.session) {
-        return Response.json({ error: "A conta foi criada. Entre agora com o seu nome de utilizador e palavra-passe." }, { headers: corsHeaders });
-      }
-
-      return Response.json({ session: data.session, firstAdmin: true }, { headers: corsHeaders });
-    }
 
     if (!usernamePattern.test(username) || !password) {
       return Response.json({ error: "Nome de utilizador ou palavra-passe inválidos." }, { status: 400, headers: corsHeaders });
