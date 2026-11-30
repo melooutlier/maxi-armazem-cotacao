@@ -431,7 +431,7 @@ function Workspace() {
       if (productImageFile.type !== "image/gif") {
         try {
           const bitmap = await createImageBitmap(productImageFile);
-          const maxDimension = 1200;
+          const maxDimension = 800;
           const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
           const canvas = document.createElement("canvas");
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -440,7 +440,7 @@ function Workspace() {
           if (!context) throw new Error("Não foi possível optimizar a imagem.");
           context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
           bitmap.close();
-          const optimizedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+          const optimizedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.7));
           if (!optimizedBlob || optimizedBlob.type !== "image/webp") throw new Error("Não foi possível converter a imagem.");
           imageToUpload = new File(
             [optimizedBlob],
