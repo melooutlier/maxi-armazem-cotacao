@@ -79,7 +79,7 @@ function Workspace() {
     "Conta activa": "Active account",
     "Todas as empresas": "All companies",
     "Fotografia do produto (opcional)": "Product photo (optional)",
-    "Carregue uma imagem do dispositivo (máximo 5 MB).": "Upload an image from your device (max. 5 MB).",
+    "Carregue uma imagem; será optimizada automaticamente (máximo 20 MB).": "Upload an image; it will be optimized automatically (max. 20 MB).",
     "Categorias / tipos": "Categories / types",
     "Nome da categoria": "Category name",
     "Marcas": "Brands",
@@ -417,18 +417,50 @@ function Workspace() {
     event.preventDefault();
     let imageUrl = productForm.image_url || null;
     if (productImageFile) {
-      if (!productImageFile.type.startsWith("image/")) {
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(productImageFile.type)) {
         toast.error(t("Seleccione um ficheiro de imagem válido."));
         return;
       }
-      if (productImageFile.size > 5 * 1024 * 1024) {
-        toast.error(t("A imagem não pode ultrapassar 5 MB."));
+      if (productImageFile.size > 20 * 1024 * 1024) {
+        toast.error("A imagem original não pode ultrapassar 20 MB.");
         return;
       }
-      const extension = productImageFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+
+      let imageToUpload = productImageFile;
+      if (productImageFile.type !== "image/gif") {
+        try {
+          const bitmap = await createImageBitmap(productImageFile);
+          const maxDimension = 1200;
+          const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Não foi possível optimizar a imagem.");
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
+          const optimizedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+          if (!optimizedBlob || optimizedBlob.type !== "image/webp") throw new Error("Não foi possível converter a imagem.");
+          imageToUpload = new File(
+            [optimizedBlob],
+            productImageFile.name.replace(/\.[^.]+$/, "") + ".webp",
+            { type: "image/webp", lastModified: Date.now() },
+          );
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Não foi possível optimizar a imagem.");
+          return;
+        }
+      }
+
+      if (imageToUpload.size > 5 * 1024 * 1024) {
+        toast.error("A imagem optimizada ainda ultrapassa 5 MB. Escolha uma imagem mais pequena.");
+        return;
+      }
+      const extension = imageToUpload.type === "image/webp" ? "webp" : "gif";
       const imagePath = "products/" + crypto.randomUUID() + "." + extension;
-      const { error: uploadError } = await supabase.storage.from("product-images").upload(imagePath, productImageFile, {
-        cacheControl: "3600", upsert: false, contentType: productImageFile.type,
+      const { error: uploadError } = await supabase.storage.from("product-images").upload(imagePath, imageToUpload, {
+        cacheControl: "3600", upsert: false, contentType: imageToUpload.type,
       });
       if (uploadError) {
         toast.error("Não foi possível carregar a imagem: " + uploadError.message);
@@ -541,7 +573,7 @@ function Workspace() {
             {!routes.some(r=>r.route_date===routeDate&&(isAdmin||r.assigned_user_id===userId))&&<Empty text={t("Não existe uma rota atribuída para esta data.")}/>}</div>}
 
           {page === "catalog" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Produtos e marcas")}</h2><div className="mx-auto grid w-full max-w-4xl gap-5 md:grid-cols-2"><div className="rounded-2xl border bg-white p-5 text-center"><h3 className="font-bold">{t("Categorias / tipos")}</h3><div className="mx-auto mt-3 flex w-full max-w-md justify-center gap-2"><input className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-center" placeholder={t("Nome da categoria")} value={newCategory} onChange={e=>setNewCategory(e.target.value)}/><button onClick={()=>void addCategory()} className="shrink-0 rounded-xl bg-emerald-700 px-4 text-white">{t("Adicionar")}</button></div><div className="mt-4 flex flex-wrap justify-center gap-2">{categories.map(category=><span key={category.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm">{category.name}<button type="button" onClick={()=>void deleteCategory(category)} aria-label={`Remover categoria ${category.name}`} title="Remover categoria" className="ml-1 grid h-6 w-6 place-items-center rounded-full text-slate-500 hover:bg-red-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">×</button></span>)}</div></div><div className="rounded-2xl border bg-white p-5 text-center"><h3 className="font-bold">{t("Marcas")}</h3><div className="mx-auto mt-3 flex w-full max-w-md justify-center gap-2"><input className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-center" placeholder={t("Nome da marca")} value={newBrand} onChange={e=>setNewBrand(e.target.value)}/><button onClick={()=>void addBrand()} className="shrink-0 rounded-xl bg-emerald-700 px-4 text-white">{t("Adicionar")}</button></div><div className="mt-4 flex flex-wrap justify-center gap-2">{brands.map(b=><span key={b.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm">{b.name}<button type="button" onClick={()=>void deleteBrand(b)} aria-label={`Remover marca ${b.name}`} title="Remover marca" className="ml-1 grid h-6 w-6 place-items-center rounded-full text-slate-500 hover:bg-red-100 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">×</button></span>)}</div></div></div>
-            <form onSubmit={addProduct} className="rounded-2xl border bg-white p-5"><h3 className="font-bold">{t(editingProduct ? "Editar produto" : "Cadastrar produto")}</h3><div className="mt-3 grid gap-3 sm:grid-cols-2"><input required className="rounded-xl border px-3 py-3" placeholder={t("Código / Artigo")} value={productForm.code} onChange={e=>setProductForm(p=>({...p,code:e.target.value}))}/><input required className="rounded-xl border px-3 py-3" placeholder={t("Nome do produto")} value={productForm.name} onChange={e=>setProductForm(p=>({...p,name:e.target.value}))}/><input className="rounded-xl border px-3 py-3" placeholder={t("Descrição adicional")} value={productForm.description} onChange={e=>setProductForm(p=>({...p,description:e.target.value}))}/><input className="rounded-xl border px-3 py-3" placeholder={t("Unidade (ex.: UN)")} value={productForm.unit} onChange={e=>setProductForm(p=>({...p,unit:e.target.value}))}/><select className="rounded-xl border px-3 py-3" value={productForm.category_id} onChange={e=>setProductForm(p=>({...p,category_id:e.target.value}))}><option value="">{t("Seleccionar categoria / tipo")}</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select><select required className="rounded-xl border px-3 py-3" value={productForm.brand_id} onChange={e=>setProductForm(p=>({...p,brand_id:e.target.value}))}><option value="">{t("Seleccionar marca")}</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><div className="sm:col-span-2 space-y-2"><label className="block text-sm font-medium text-slate-700">{t("Fotografia do produto (opcional)")}</label><input type="file" accept="image/*" className="w-full rounded-xl border px-3 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-800" onChange={e=>setProductImageFile(e.target.files?.[0] ?? null)}/><p className="text-xs text-slate-500">Carregue uma imagem do dispositivo (máximo 5 MB).{productForm.image_url && !productImageFile ? " A fotografia actual será mantida se não escolher outra." : ""}</p>{productImageFile && <p className="text-xs text-emerald-700">Imagem seleccionada: {productImageFile.name}</p>}</div></div><div className="mt-4 flex flex-wrap gap-2"><button className="rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white">{editingProduct ? "Guardar alterações" : "Guardar produto"}</button>{editingProduct&&<button type="button" onClick={cancelProductEdit} className="rounded-xl border px-5 py-3 font-semibold">{t("Cancelar edição")}</button>}</div></form>
+            <form onSubmit={addProduct} className="rounded-2xl border bg-white p-5"><h3 className="font-bold">{t(editingProduct ? "Editar produto" : "Cadastrar produto")}</h3><div className="mt-3 grid gap-3 sm:grid-cols-2"><input required className="rounded-xl border px-3 py-3" placeholder={t("Código / Artigo")} value={productForm.code} onChange={e=>setProductForm(p=>({...p,code:e.target.value}))}/><input required className="rounded-xl border px-3 py-3" placeholder={t("Nome do produto")} value={productForm.name} onChange={e=>setProductForm(p=>({...p,name:e.target.value}))}/><input className="rounded-xl border px-3 py-3" placeholder={t("Descrição adicional")} value={productForm.description} onChange={e=>setProductForm(p=>({...p,description:e.target.value}))}/><input className="rounded-xl border px-3 py-3" placeholder={t("Unidade (ex.: UN)")} value={productForm.unit} onChange={e=>setProductForm(p=>({...p,unit:e.target.value}))}/><select className="rounded-xl border px-3 py-3" value={productForm.category_id} onChange={e=>setProductForm(p=>({...p,category_id:e.target.value}))}><option value="">{t("Seleccionar categoria / tipo")}</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select><select required className="rounded-xl border px-3 py-3" value={productForm.brand_id} onChange={e=>setProductForm(p=>({...p,brand_id:e.target.value}))}><option value="">{t("Seleccionar marca")}</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><div className="sm:col-span-2 space-y-2"><label className="block text-sm font-medium text-slate-700">{t("Fotografia do produto (opcional)")}</label><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="w-full rounded-xl border px-3 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-800" onChange={e=>setProductImageFile(e.target.files?.[0] ?? null)}/><p className="text-xs text-slate-500">Carregue uma imagem; será optimizada automaticamente (máximo 20 MB).{productForm.image_url && !productImageFile ? " A fotografia actual será mantida se não escolher outra." : ""}</p>{productImageFile && <p className="text-xs text-emerald-700">Imagem seleccionada: {productImageFile.name}</p>}</div></div><div className="mt-4 flex flex-wrap gap-2"><button className="rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white">{editingProduct ? "Guardar alterações" : "Guardar produto"}</button>{editingProduct&&<button type="button" onClick={cancelProductEdit} className="rounded-xl border px-5 py-3 font-semibold">{t("Cancelar edição")}</button>}</div></form>
             <div className="rounded-2xl border bg-white p-5"><h3 className="font-bold">{t("Catálogo")} ({products.length})</h3><div className="mt-3 divide-y">{products.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-xs text-slate-500">{p.code} · {p.unit} · {brands.find(b=>b.id===p.brand_id)?.name??"Sem marca"} · {t(p.active?"Activo":"Inactivo")}</p></div><div className="flex flex-wrap gap-2"><button onClick={()=>startProductEdit(p)} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button><button onClick={()=>void toggleProduct(p)} className="rounded-lg border px-3 py-2 text-sm">{p.active?"Desactivar":"Activar"}</button><button onClick={()=>void deleteProduct(p)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">{t("Remover")}</button></div></div>)}</div></div></div>}
 
           {page === "companies" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Empresas")}</h2><div className="flex gap-2 rounded-2xl border bg-white p-4"><input className="min-w-0 flex-1 rounded-xl border px-3 py-3" placeholder={t("Nome da empresa")} value={newCompany} onChange={e=>setNewCompany(e.target.value)}/><button onClick={()=>void addCompany()} className="rounded-xl bg-emerald-700 px-4 text-white">{t("Cadastrar")}</button></div><div className="rounded-2xl border bg-white p-4 divide-y">{companies.map(company=><div key={company.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1">{editingCompany?.id===company.id?<div className="flex flex-wrap gap-2"><input autoFocus className="min-w-0 flex-1 rounded-lg border px-3 py-2" value={editedCompanyName} onChange={e=>setEditedCompanyName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void saveCompanyEdit();if(e.key==="Escape")setEditingCompany(null);}}/><button onClick={()=>void saveCompanyEdit()} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">{t("Guardar")}</button><button onClick={()=>setEditingCompany(null)} className="rounded-lg border px-3 py-2 text-sm">{t("Cancelar")}</button></div>:<><p className="font-semibold">{company.name}</p><p className="text-xs text-slate-500">{t(company.active?"Activa":"Inactiva")}</p></>}</div>{editingCompany?.id!==company.id&&<div className="flex flex-wrap gap-2"><button onClick={()=>{setEditingCompany(company);setEditedCompanyName(company.name);}} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button><button onClick={()=>void toggleCompany(company)} className="rounded-lg border px-3 py-2 text-sm">{company.active?"Desactivar":"Activar"}</button><button onClick={()=>void deleteCompany(company)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">{t("Eliminar")}</button></div>}</div>)}</div></div>}
