@@ -314,11 +314,17 @@ function Workspace() {
   async function exportOrder(order: Order) {
     const company = companies.find((entry) => entry.id === order.company_id);
     const items = orderItems.filter((item) => item.order_id === order.id);
-    const headers = ["Código", "Quantidade"];
-    const rows = [headers, ...items.map(item => [
-      item.product_code,
-      Number(item.quantity.toFixed(2)),
-    ])];
+    // O ERP recebe 16 colunas: Artigo na 1.ª e Qtd. na 11.ª.
+    // Mantemos as restantes posições vazias para permitir colagem directa.
+    const headers = Array<string>(16).fill("");
+    headers[0] = "Artigo";
+    headers[10] = "Qtd.";
+    const rows = [headers, ...items.map(item => {
+      const row: (string | number)[] = Array(16).fill("");
+      row[0] = item.product_code;
+      row[10] = Number(item.quantity.toFixed(2));
+      return row;
+    })];
     const blob = buildXlsx(rows);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -616,7 +622,7 @@ function buildXlsx(rows: (string | number)[][]): Blob {
     const cells = row.map((value, ci) => {
       const ref = `${col(ci)}${ri + 1}`;
       if (typeof value === "number") return `<c r="${ref}"${ci === 10 && ri > 0 ? ' s="1"' : ""}><v>${value}</v></c>`;
-      if (value === "") return "";
+      if (value === "") return `<c r="${ref}"/>`;
       return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
     }).join("");
     return `<row r="${ri + 1}">${cells}</row>`;
@@ -627,7 +633,7 @@ function buildXlsx(rows: (string | number)[][]): Blob {
     "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Encomenda" sheetId="1" r:id="rId1"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     "xl/styles.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
-    "xl/worksheets/sheet1.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`,
+    "xl/worksheets/sheet1.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:P${rows.length}"/><sheetData>${sheetRows}</sheetData></worksheet>`,
   };
   const encoder = new TextEncoder();
   const crc32 = (data: Uint8Array) => {
