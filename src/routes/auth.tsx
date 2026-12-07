@@ -85,10 +85,10 @@ function AuthPage() {
   }
 
   return (
-    <main className="relative flex h-[100dvh] max-h-[100dvh] items-center justify-center overflow-hidden bg-[#eaf8f2] p-3 sm:p-5">
+    <main className="relative flex h-[100dvh] min-h-[100svh] max-h-[100dvh] items-center justify-center overflow-hidden bg-[#003d2b] p-0">
       <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-[48%] h-72 w-72 rounded-full bg-[#bcebd7]/50 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-[#c7f2df]/70 blur-3xl" />
-      <div className="relative grid h-full max-h-[680px] w-full max-w-[1080px] min-h-0 grid-cols-1 overflow-hidden rounded-[26px] bg-[#003d2b] shadow-[0_28px_80px_rgba(0,77,51,0.22)] lg:grid-cols-[1fr_0.95fr]">
+      <div className="relative grid h-full min-h-0 w-full max-h-none max-w-none grid-cols-1 overflow-hidden rounded-none bg-[#003d2b] shadow-none lg:grid-cols-[1fr_0.95fr]">
         <section className="flex min-h-0 flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#003d2b] via-[#003626] to-[#002d22] px-5 py-5 text-center text-white sm:px-9 lg:px-12">
           <div className="mb-5 flex shrink-0 items-center justify-center gap-3 sm:mb-7">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#28e47b] to-[#00a85a] shadow-lg shadow-emerald-950/30 sm:h-12 sm:w-12">
@@ -128,7 +128,7 @@ function AuthPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-[#002d21]/95 via-[#003d2b]/80 to-[#001f18]/65" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_85%,rgba(0,214,111,0.24),transparent_38%)]" />
           <div className="relative z-10 mx-auto w-full max-w-md">
-            <h2 className="text-3xl font-bold leading-tight tracking-tight xl:text-[36px]">Gestão de<span className="block text-[#39e783]">Encomendas e Rotas</span></h2>
+            <h2 className="text-3xl font-bold leading-tight tracking-tight text-white xl:text-[36px]">Gestão de<span className="block text-[#39e783]">Encomendas e Rotas</span></h2>
             <div className="mt-8 space-y-4">
               {[
                 { icon: Package, label: "Controlo de encomendas" },
