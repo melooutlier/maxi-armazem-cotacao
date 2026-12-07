@@ -203,3 +203,13 @@
     font-size: 10pt;
   }
 }
+
+
+/* Prevent mobile browsers from zooming automatically when a form field receives focus. */
+@media screen and (max-width: 1024px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
