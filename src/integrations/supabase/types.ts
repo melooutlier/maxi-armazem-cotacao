@@ -20,6 +20,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -39,6 +40,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -63,6 +65,7 @@ export type Database = {
           route_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_user_id: string
           created_at?: string
@@ -83,6 +86,98 @@ export type Database = {
         }
         Relationships: []
       }
+      image_optimization_items: {
+        Row: {
+          attempts: number
+          created_at: string
+          error: string | null
+          id: string
+          job_id: string
+          lease_token: string | null
+          lease_until: string | null
+          optimized_url: string | null
+          original_url: string | null
+          product_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          job_id: string
+          lease_token?: string | null
+          lease_until?: string | null
+          optimized_url?: string | null
+          original_url?: string | null
+          product_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          job_id?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          optimized_url?: string | null
+          original_url?: string | null
+          product_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_optimization_items_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "image_optimization_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "image_optimization_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      image_optimization_jobs: {
+        Row: {
+          approved: boolean
+          created_at: string
+          created_by: string
+          id: string
+          mode: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          created_by: string
+          id?: string
+          mode: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          created_by?: string
+          id?: string
+          mode?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -94,6 +189,7 @@ export type Database = {
           quantity: number
           unit: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -141,6 +237,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -176,6 +273,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -199,6 +297,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           category_id?: string | null
@@ -248,6 +347,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           brand_id?: string | null
@@ -315,6 +415,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           completed_at?: string | null
@@ -362,6 +463,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -380,6 +482,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -406,6 +509,7 @@ export type Database = {
           unit: string
           visit_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -456,6 +560,7 @@ export type Database = {
           updated_at: string
           visit_code: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -499,6 +604,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      image_optimization_action: {
+        Args: {
+          _action: string
+          _error?: string
+          _item?: string
+          _job?: string
+          _token?: string
+          _url?: string
+        }
+        Returns: Json
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
     }

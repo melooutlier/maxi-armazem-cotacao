@@ -8,3 +8,8 @@
 - [ ] Implementar cadastro de empresas, prioridades opcionais e cópia no formato do ERP.
 - [ ] Ligar o stock ao ERP (aguardando o nome do sistema e a disponibilidade de integração).
 - [ ] Validar os fluxos, os avisos de segurança, os metadados e os testes; guardar as alterações.
+
+## Otimização de fotografias
+- [ ] Criar fila persistente e operações administrativas reversíveis.
+- [ ] Implementar Canvas e painel com comparação e progresso.
+- [ ] Testar 10 produtos reais, interrupção, erros e restauração.

@@ -120,6 +120,13 @@
       "when": 1795971382445,
       "tag": "0016_bind_role_checks_to_caller",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796641399603,
+      "tag": "0017_reversible_product_image_queue",
+      "breakpoints": true
     }
   ]
 }
