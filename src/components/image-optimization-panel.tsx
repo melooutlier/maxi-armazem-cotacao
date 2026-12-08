@@ -10,7 +10,7 @@ import { optimizeProductImage } from '@/lib/product-image-optimizer';
 
 type Item=Tables<'image_optimization_items'>;
 const key=['image-optimization'];
-export function ImageOptimizationPanel({onImagesChanged}:{onImagesChanged:()=>Promise<void>}) {
+export function ImageOptimizationPanel({onImagesChanged,products}:{onImagesChanged:()=>Promise<void>;products:Pick<Tables<'products'>,'id'|'code'|'name'>[]}) {
   const queryClient=useQueryClient();
   const rpc=useServerFn(imageOptimizationAction);
   const [running,setRunning]=useState(false),[selected,setSelected]=useState(''),[confirmRestore,setConfirmRestore]=useState(false);
@@ -78,9 +78,11 @@ export function ImageOptimizationPanel({onImagesChanged}:{onImagesChanged:()=>Pr
   const percent=items.length?Math.round((done+errors+restored)/items.length*100):0;
   const preview=items.find(i=>i.id===selected)??items.find(i=>i.optimized_url)??items[0];
   const blocked=running||mutation.isPending;
+  const productLabel=(id:string)=>{const product=products.find(p=>p.id===id);return product?`${product.code} · ${product.name}`:id;};
   return <section className="space-y-4 rounded-2xl border bg-card p-5 text-card-foreground" aria-label="Otimização das fotografias">
     <div><h3 className="text-lg font-bold">Otimização das fotografias</h3><p className="mt-1 text-sm text-muted-foreground">800 × 800 px · WebP 85% · fundo branco · produto centrado · originais preservados</p></div>
     <p className="text-sm text-muted-foreground">Sem APIs pagas. Mantenha esta página aberta enquanto processa; ao fechar, a fila fica guardada e pode ser retomada. Fundos ambíguos são enviados para revisão, sem alterar a fotografia.</p>
+    {mutation.isError&&<p role="alert">{mutation.error.message}</p>}
     {query.isPending&&<p role="status">A carregar a fila…</p>}
     {query.isError&&<div role="alert">Não foi possível carregar a fila. <Button variant="outline" onClick={()=>void query.refetch()}>Tentar novamente</Button></div>}
     <div className="flex flex-wrap gap-2">
@@ -99,9 +101,9 @@ export function ImageOptimizationPanel({onImagesChanged}:{onImagesChanged:()=>Pr
       <div className="flex flex-wrap justify-between gap-2 text-sm"><strong>{job.mode==='pilot'?'Teste de 10 produtos':'Catálogo completo'}</strong><span role="status">{running?'A processar':job.status==='paused'?'Em pausa':job.status==='done'?'Concluído':job.status==='restored'?'Originais restaurados':'Fila guardada — clique em Retomar fila'} · {percent}%</span></div>
       <progress aria-label="Progresso da otimização" max={100} value={percent} className="h-3 w-full accent-primary"/>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Processadas',done],['Pendentes',pending],['Com erros',errors],['Restauradas',restored]].map(([label,count])=><div key={label} className="rounded-lg border bg-muted p-3"><p className="text-xs text-muted-foreground">{label}</p><strong className="text-xl tabular-nums">{count}</strong></div>)}</div>
-      {preview&&<div className="space-y-3"><label className="block text-sm font-medium">Comparar fotografia<select aria-label="Comparar fotografia" className="mt-1 w-full rounded-lg border bg-card px-3 py-2" value={preview.id} onChange={e=>setSelected(e.target.value)}>{items.map((i,index)=><option key={i.id} value={i.id}>Imagem {index+1} · {i.status==='done'?'Processada':i.status==='error'?'Erro':i.status==='restored'?'Restaurada':'Pendente'}</option>)}</select></label>
+      {preview&&<div className="space-y-3"><label className="block text-sm font-medium">Comparar fotografia<select aria-label="Comparar fotografia" className="mt-1 w-full rounded-lg border bg-card px-3 py-2" value={preview.id} onChange={e=>setSelected(e.target.value)}>{items.map((i,index)=><option key={i.id} value={i.id}>{index+1}. {productLabel(i.product_id)} · {i.status==='done'?'Processada':i.status==='error'?'Erro':i.status==='restored'?'Restaurada':'Pendente'}</option>)}</select></label>
         <div className="grid grid-cols-2 gap-3">{[['Antes',preview.original_url],['Depois',preview.optimized_url]].map(([label,url])=><figure key={label} className="min-w-0"><div className="product-photo aspect-square overflow-hidden rounded-lg border p-2">{url?<img loading="lazy" width={800} height={800} src={url} alt={`${label} da otimização`} className="h-full w-full object-contain"/>:<div className="flex h-full items-center justify-center text-sm text-muted-foreground">Ainda sem imagem</div>}</div><figcaption className="mt-1 text-center text-sm font-medium">{label}</figcaption></figure>)}</div></div>}
-      {errors>0&&<details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-semibold">Ver erros ({errors})</summary><ul className="mt-2 space-y-2 text-sm">{items.filter(i=>i.status==='error').map(i=><li key={i.id}>{i.error??'Falha ao processar.'} <span className="text-xs text-muted-foreground">({i.product_id})</span></li>)}</ul></details>}
+      {errors>0&&<details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-semibold">Ver erros ({errors})</summary><ul className="mt-2 space-y-2 text-sm">{items.filter(i=>i.status==='error').map(i=><li key={i.id}><strong>{productLabel(i.product_id)}</strong>: {i.error??'Falha ao processar.'}</li>)}</ul></details>}
     </>}
     {confirmRestore&&<div role="alertdialog" aria-label="Confirmar restauração" className="space-y-3 rounded-lg border bg-muted p-4"><p className="text-sm">Restaurar as fotografias deste trabalho? Fotografias alteradas depois serão mantidas. Os originais e as cópias otimizadas não serão apagados.</p><div className="flex gap-2"><Button disabled={blocked} onClick={()=>mutation.mutate('restore')}>Confirmar restauração</Button><Button variant="outline" onClick={()=>setConfirmRestore(false)}>Cancelar</Button></div></div>}
   </section>;

@@ -10,7 +10,10 @@ export const imageOptimizationAction = createServerFn({method:'POST'})
   }).parse(input))
   .handler(async({data,context})=>{
     const {data:result,error}=await context.supabase.rpc('image_optimization_action',{
-      _action:data.action,_job:data.job??undefined,_item:data.item??undefined,_token:data.token??undefined,_url:data.url??undefined,_error:data.error??undefined,
+      _action:data.action,
+      ...(data.job?{_job:data.job}:{}),...(data.item?{_item:data.item}:{}),
+      ...(data.token?{_token:data.token}:{}),...(data.url?{_url:data.url}:{}),
+      ...(data.error?{_error:data.error}:{}),
     });
     if(error) throw new Error(error.message);
     return result;

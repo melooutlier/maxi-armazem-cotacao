@@ -213,3 +213,8 @@
     font-size: 16px !important;
   }
 }
+
+/* Package photographs always sit on pure white, including dark mode. */
+@utility product-photo {
+  background-color: #ffffff;
+}

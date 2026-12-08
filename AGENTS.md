@@ -36,3 +36,7 @@ use the editor.
 - Keep the atomic first-administrator database claim and provider throttling; do not replace either with client checks or in-memory state.
 - First-admin setup is off unless server env ALLOW_FIRST_ADMIN_SETUP="true"; login status returns only a boolean. Why: an open bootstrap lets any visitor become admin and counts leak role data.
 - has_role/is_staff answer only for auth.uid() (or service_role) and are not executable by anon. Why: prevents probing other accounts' roles.
+
+- Product image optimization uses deterministic Canvas processing in `product-image-optimizer.ts`, never generative APIs; ambiguous borders fail safely to protect packaging details.
+- Image jobs and leases persist in Cloud; admin-only RPCs claim small batches, finalize URLs atomically and restore only unchanged references, preserving originals and unrelated product fields.
+- `ImageOptimizationPanel` processes only while mounted, resumes saved queues explicitly and uses a private admin broadcast for progress; full runs require an approved successful pilot.

@@ -10,6 +10,7 @@
 - [ ] Validar os fluxos, os avisos de segurança, os metadados e os testes; guardar as alterações.
 
 ## Otimização de fotografias
-- [ ] Criar fila persistente e operações administrativas reversíveis.
-- [ ] Implementar Canvas e painel com comparação e progresso.
-- [ ] Testar 10 produtos reais, interrupção, erros e restauração.
+- [x] Criar fila persistente e operações administrativas reversíveis.
+- [x] Implementar Canvas e painel com comparação e progresso.
+- [x] Testar 10 produtos reais, retoma após recarregar, erros e restauração.
+- [ ] Liberar catálogo completo após teste de 10 imagens bem-sucedido e aprovação: aguardando fotografias com fundo uniforme para 1909003 e 115669.
