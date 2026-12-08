@@ -81,7 +81,7 @@ export function ImageOptimizationPanel({onImagesChanged,products}:{onImagesChang
   const productLabel=(id:string)=>{const product=products.find(p=>p.id===id);return product?`${product.code} · ${product.name}`:id;};
   return <section className="space-y-4 rounded-2xl border bg-card p-5 text-card-foreground" aria-label="Otimização das fotografias">
     <div><h3 className="text-lg font-bold">Otimização das fotografias</h3><p className="mt-1 text-sm text-muted-foreground">1600 × 1600 px · upscale 2× · WebP 95% · fundo branco · produto centrado · originais preservados</p></div>
-    <p className="text-sm text-muted-foreground">Sem APIs pagas. Mantenha esta página aberta enquanto processa; ao fechar, a fila fica guardada e pode ser retomada. Fundos ambíguos são enviados para revisão, sem alterar a fotografia.</p>
+    <p className="text-sm text-muted-foreground">Sem APIs pagas. Mantenha esta página aberta enquanto processa; ao fechar, a fila fica guardada e pode ser retomada. Se o fundo não puder ser identificado com segurança, a imagem inteira é preservada e a optimização continua. Uma falha individual não interrompe os restantes produtos.</p>
     {mutation.isError&&<p role="alert">{mutation.error.message}</p>}
     {query.isPending&&<p role="status">A carregar a fila…</p>}
     {query.isError&&<div role="alert">Não foi possível carregar a fila. <Button variant="outline" onClick={()=>void query.refetch()}>Tentar novamente</Button></div>}
