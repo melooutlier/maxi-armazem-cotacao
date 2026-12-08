@@ -218,3 +218,18 @@
 @utility product-photo {
   background-color: #ffffff;
 }
+
+
+/* Hide the Lovable editor badge injected by the development platform. */
+#lovable-badge,
+#lovable-badge-container,
+.lovable-badge,
+[id*="lovable-badge"],
+[class*="lovable-badge"],
+iframe[src*="lovable.dev"],
+iframe[title*="Lovable"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
