@@ -70,8 +70,16 @@ export async function optimizeProductImage(url: string): Promise<Blob> {
     const ctx=source.getContext('2d',{willReadFrequently:true}); if(!ctx) throw new Error('Canvas indisponível.');
     ctx.drawImage(bitmap,0,0);
     const data=ctx.getImageData(0,0,width,height);
-    const {mask,crop}=inspectBackground(data.data,width,height);
-    for(let i=0;i<mask.length;i++) if(mask[i]) { data.data[i*4]=255;data.data[i*4+1]=255;data.data[i*4+2]=255;data.data[i*4+3]=255; }
+    // Se o fundo for ambíguo, não bloquear a fila: preservar a imagem inteira
+    // evita remover detalhes da embalagem e permite continuar a optimização.
+    let crop: Crop;
+    try {
+      const inspected=inspectBackground(data.data,width,height);
+      crop=inspected.crop;
+      for(let i=0;i<inspected.mask.length;i++) if(inspected.mask[i]) { data.data[i*4]=255;data.data[i*4+1]=255;data.data[i*4+2]=255;data.data[i*4+3]=255; }
+    } catch {
+      crop={x:0,y:0,width,height};
+    }
     ctx.putImageData(data,0,0);
     const canvas=document.createElement('canvas'); canvas.width=IMAGE_SIZE; canvas.height=IMAGE_SIZE;
     const out=canvas.getContext('2d',{willReadFrequently:true}); if(!out) throw new Error('Canvas indisponível.');
