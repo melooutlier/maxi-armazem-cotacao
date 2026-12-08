@@ -1,7 +1,7 @@
 /** Deterministic processing only: no AI, text reconstruction, or package recolouring. */
-export const IMAGE_SIZE = 800;
+export const IMAGE_SIZE = 1600;
 export const IMAGE_FILL = 0.85;
-export const WEBP_QUALITY = 0.85;
+export const WEBP_QUALITY = 0.95;
 export type Crop = { x: number; y: number; width: number; height: number };
 export function fitProduct(crop: Crop) {
   const scale = IMAGE_SIZE * IMAGE_FILL / Math.max(crop.width, crop.height);
