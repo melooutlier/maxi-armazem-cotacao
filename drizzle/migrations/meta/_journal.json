@@ -134,6 +134,20 @@
       "when": 1796710896439,
       "tag": "0018_fix_image_queue_variable_resolution",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796798693302,
+      "tag": "0019_restore_workspace_schema_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796798713736,
+      "tag": "0020_restore_order_visit_reference",
+      "breakpoints": true
     }
   ]
 }

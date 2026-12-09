@@ -36,24 +36,44 @@ export type Database = {
       companies: {
         Row: {
           active: boolean
+          address: string | null
           created_at: string
           id: string
           name: string
+          reference: string | null
+          short_name: string | null
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          address?: string | null
           created_at?: string
           id?: string
           name: string
+          reference?: string | null
+          short_name?: string | null
+          zone_id?: string | null
         }
         Update: {
           active?: boolean
+          address?: string | null
           created_at?: string
           id?: string
           name?: string
+          reference?: string | null
+          short_name?: string | null
+          zone_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "companies_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "zones"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_routes: {
         Row: {
@@ -234,6 +254,7 @@ export type Database = {
           created_by: string
           id: string
           notes: string | null
+          route_visit_id: string | null
           status: string
           updated_at: string
         }
@@ -244,6 +265,7 @@ export type Database = {
           created_by: string
           id?: string
           notes?: string | null
+          route_visit_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -253,6 +275,7 @@ export type Database = {
           created_by?: string
           id?: string
           notes?: string | null
+          route_visit_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -262,6 +285,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_route_visit_id_fkey"
+            columns: ["route_visit_id"]
+            isOneToOne: false
+            referencedRelation: "route_visits"
             referencedColumns: ["id"]
           },
         ]
@@ -343,6 +373,7 @@ export type Database = {
           id: string
           image_url: string | null
           name: string
+          price: number | null
           sort_order: number
           unit: string
           updated_at: string
@@ -359,6 +390,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name: string
+          price?: number | null
           sort_order?: number
           unit?: string
           updated_at?: string
@@ -374,6 +406,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: string
+          price?: number | null
           sort_order?: number
           unit?: string
           updated_at?: string
@@ -586,6 +619,28 @@ export type Database = {
           supermarket?: string
           updated_at?: string
           visit_code?: string | null
+        }
+        Relationships: []
+      }
+      zones: {
+        Row: {
+          area: string
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          id?: string
+          name?: string
         }
         Relationships: []
       }

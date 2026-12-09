@@ -54,10 +54,8 @@ function Workspace() {
     "Rotas": "Routes",
     "Produtos e marcas": "Products & brands",
     "Empresas": "Clients",
-    "Clientes": "Clients",
     "Utilizadores": "Users",
     "Histórico e relatórios": "Order reports",
-    "Relatórios de Encomendas": "Order reports",
     "Histórico": "History",
     "Gestão de Encomendas e Rotas": "Orders & Routes Management",
     "Administrador": "Administrator",
@@ -170,7 +168,6 @@ function Workspace() {
     "Sem marca": "No brand",
     "Fotografia do produto": "Product photo",
     "Categoria / tipo": "Category / type",
-    "Produtos": "Products",
     "Vista em grelha": "Grid view",
     "Vista em lista": "List view",
     "Grelha": "Grid",
@@ -681,6 +678,7 @@ function Workspace() {
             </div>
           </div>
         </div>
+      </div>
       {confirmation && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 px-4 py-6" role="presentation">
         <section role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
           <h2 id="confirmation-title" className="text-center text-lg font-bold text-slate-900">{t("Confirmar acção")}</h2>

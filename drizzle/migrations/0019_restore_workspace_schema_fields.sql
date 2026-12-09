@@ -1,0 +1,10 @@
+CREATE TABLE public.zones (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), area text NOT NULL, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.zones TO authenticated;
+GRANT ALL ON public.zones TO service_role;
+ALTER TABLE public.zones ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Staff read zones" ON public.zones FOR SELECT TO authenticated USING (public.is_staff((SELECT auth.uid())));
+CREATE POLICY "Admins manage zones" ON public.zones FOR ALL TO authenticated USING (public.has_role((SELECT auth.uid()), 'admin')) WITH CHECK (public.has_role((SELECT auth.uid()), 'admin'));
+ALTER TABLE public.companies ADD COLUMN short_name text, ADD COLUMN address text, ADD COLUMN reference text, ADD COLUMN zone_id uuid REFERENCES public.zones(id) ON DELETE SET NULL;
+CREATE INDEX companies_zone_id_idx ON public.companies(zone_id);
+ALTER TABLE public.products ADD COLUMN price numeric;
+COMMENT ON COLUMN public.products.price IS 'Catalogue price; NULL means no price has been supplied.';

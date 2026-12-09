@@ -40,3 +40,4 @@ use the editor.
 - Product image optimization uses deterministic Canvas processing in `product-image-optimizer.ts`, never generative APIs; ambiguous borders fail safely to protect packaging details.
 - Image jobs and leases persist in Cloud; admin-only RPCs claim small batches, finalize URLs atomically and restore only unchanged references, preserving originals and unrelated product fields.
 - `ImageOptimizationPanel` processes only while mounted, resumes saved queues explicitly and uses a private admin broadcast for progress; full runs require an approved successful pilot.
+- Keep workspace zone, client-detail, catalogue-price and order-visit fields in Cloud migrations and regenerate types; this keeps existing screens aligned with the live schema.
