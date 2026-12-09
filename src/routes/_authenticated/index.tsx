@@ -36,6 +36,7 @@ function Workspace() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  useEffect(() => { if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false); }, []);
   const [language, setLanguage] = useState<"pt" | "en">(() => typeof window !== "undefined" && window.localStorage.getItem("nespection-language") === "en" ? "en" : "pt");
   const translations: Record<string, string> = {
     "Painel de controlo": "Dashboard",
