@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Company = Tables<"companies">;
+type Zone = Tables<"zones">;
 type Product = Tables<"products">;
 type Brand = Tables<"brands">;
 type Category = Tables<"product_categories">;
@@ -16,7 +17,7 @@ type OrderItem = Tables<"order_items">;
 type DailyRoute = Tables<"daily_routes">;
 type RouteVisit = Tables<"route_visits">;
 type AppUser = { id: string; username: string; isAdmin: boolean; active: boolean; createdAt: string };
-type Page = "home" | "dashboard" | "orders" | "routes" | "catalog" | "products" | "brands" | "companies" | "users" | "history";
+type Page = "home" | "dashboard" | "orders" | "routes" | "zones" | "client" | "catalog" | "products" | "brands" | "companies" | "users" | "history";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [
@@ -200,6 +201,7 @@ function Workspace() {
   const [loading, setLoading] = useState(true);
   const initialized = useRef(false);
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [zones, setZones] = useState<Zone[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -224,6 +226,9 @@ function Workspace() {
   const [newCompanyShortName, setNewCompanyShortName] = useState("");
   const [newCompanyAddress, setNewCompanyAddress] = useState("");
   const [newCompanyReference, setNewCompanyReference] = useState("");
+  const [newCompanyZone, setNewCompanyZone] = useState("");
+  const [newZoneArea, setNewZoneArea] = useState("");
+  const [newZoneName, setNewZoneName] = useState("");
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [editedCompanyName, setEditedCompanyName] = useState("");
   const [newBrand, setNewBrand] = useState("");
@@ -255,10 +260,11 @@ function Workspace() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) { window.location.assign("/welcome"); return; }
       setUserId(auth.user.id);
-      const [profileRes, rolesRes, companiesRes, productsRes, brandsRes, categoriesRes, ordersRes, itemsRes, routesRes, routeVisitsRes] = await Promise.all([
+      const [profileRes, rolesRes, companiesRes, zonesRes, productsRes, brandsRes, categoriesRes, ordersRes, itemsRes, routesRes, routeVisitsRes] = await Promise.all([
         supabase.from("user_profiles").select("username").eq("user_id", auth.user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", auth.user.id),
         supabase.from("companies").select("*").order("name"),
+        supabase.from("zones").select("*").order("area").order("name"),
         supabase.from("products").select("*").order("sort_order").order("name"),
         supabase.from("brands").select("*").order("name"),
         supabase.from("product_categories").select("*").order("name"),
@@ -267,13 +273,14 @@ function Workspace() {
         supabase.from("daily_routes").select("*").order("route_date", { ascending: false }),
         supabase.from("route_visits").select("*").order("position"),
       ]);
-      const firstError = [profileRes.error, rolesRes.error, companiesRes.error, productsRes.error, brandsRes.error, categoriesRes.error, ordersRes.error, itemsRes.error, routesRes.error, routeVisitsRes.error].find(Boolean);
+      const firstError = [profileRes.error, rolesRes.error, companiesRes.error, zonesRes.error, productsRes.error, brandsRes.error, categoriesRes.error, ordersRes.error, itemsRes.error, routesRes.error, routeVisitsRes.error].find(Boolean);
       if (firstError) throw firstError;
       const admin = (rolesRes.data ?? []).some((r) => r.role === "admin");
       setIsAdmin(admin);
       if (!initialized.current) { setPage(admin ? "dashboard" : "routes"); initialized.current = true; }
       setUsername(profileRes.data?.username ?? String(auth.user.user_metadata?.["username"] ?? "Utilizador"));
       setCompanies(companiesRes.data ?? []);
+      setZones(zonesRes.data ?? []);
       setProducts(productsRes.data ?? []);
       setBrands(brandsRes.data ?? []);
       setCategories(categoriesRes.data ?? []);
@@ -386,10 +393,16 @@ function Workspace() {
     if (error) toast.error(error.message); else { toast.success(t("Estado da visita actualizado.")); await loadData(); }
   }
 
+  async function createZone() {
+    if (!newZoneArea.trim() || !newZoneName.trim()) { toast.error("Indique a zona principal e o nome da subzona."); return; }
+    const { error } = await supabase.from("zones").insert({ area: newZoneArea.trim(), name: newZoneName.trim() });
+    if (error) toast.error(error.message); else { setNewZoneName(""); await loadData(); toast.success("Zona criada."); }
+  }
+
   async function addCompany() {
     if (!newCompany.trim()) return;
-    const { error } = await supabase.from("companies").insert({ name: newCompany.trim(), short_name: newCompanyShortName.trim() || null, address: newCompanyAddress.trim() || null, reference: newCompanyReference.trim() || null });
-    if (error) toast.error(error.message); else { setNewCompany(""); setNewCompanyShortName(""); setNewCompanyAddress(""); setNewCompanyReference(""); await loadData(); toast.success("Cliente criado."); }
+    const { error } = await supabase.from("companies").insert({ name: newCompany.trim(), short_name: newCompanyShortName.trim() || null, address: newCompanyAddress.trim() || null, reference: newCompanyReference.trim() || null, zone_id: newCompanyZone || null });
+    if (error) toast.error(error.message); else { setNewCompany(""); setNewCompanyShortName(""); setNewCompanyAddress(""); setNewCompanyReference(""); setNewCompanyZone(""); await loadData(); toast.success("Cliente criado."); }
   }
 
   async function toggleCompany(company: Company) {
@@ -602,7 +615,7 @@ function Workspace() {
   const visibleOrders = orders.filter((order) => isAdmin || order.created_by === userId);
   const reportOrders = visibleOrders.filter((order) => historyFilter === "all" || order.company_id === historyFilter);
   const nav: { id: Page; label: string; icon: typeof Package }[] = isAdmin
-    ? [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "products", label: "Produtos", icon: Package }, { id: "brands", label: "Marcas", icon: Building2 }, { id: "companies", label: "Clientes", icon: Users }, { id: "routes", label: "Rotas", icon: RouteIcon }, { id: "orders", label: "Encomendas", icon: ClipboardList }, { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 }, { id: "users", label: "Utilizadores", icon: UserRound }]
+    ? [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "products", label: "Produtos", icon: Package }, { id: "brands", label: "Marcas", icon: Building2 }, { id: "companies", label: "Clientes", icon: Users }, { id: "zones", label: "Zonas", icon: Building2 }, { id: "routes", label: "Rotas", icon: RouteIcon }, { id: "orders", label: "Encomendas", icon: ClipboardList }, { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 }, { id: "users", label: "Utilizadores", icon: UserRound }]
     : [{ id: "routes", label: "Rotas", icon: RouteIcon }, { id: "orders", label: "Encomendas", icon: ClipboardList }, { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 }];
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#eaf8f2] text-[#003d2b]">{t("A carregar NESPECTION…")}</main>;
@@ -646,7 +659,9 @@ function Workspace() {
 
           {page === "brands" && isAdmin && <div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">Marcas</h2><p className="text-sm text-slate-500">Consulte as marcas e os produtos associados.</p></div><div className="flex gap-2"><input className="rounded-xl border bg-white px-3 py-2" placeholder="Nome da marca" value={newBrand} onChange={e=>setNewBrand(e.target.value)}/><button onClick={()=>void addBrand()} className="rounded-xl bg-emerald-700 px-4 py-2 font-semibold text-white">Criar marca</button></div></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{brands.map(brand=><article key={brand.id} className="rounded-2xl border bg-white p-4"><div className="flex items-center justify-between gap-2"><h3 className="font-bold">{brand.name}</h3><button onClick={()=>void deleteBrand(brand)} className="text-sm font-semibold text-red-600">Eliminar</button></div><p className="mt-1 text-xs text-slate-500">{products.filter(product=>product.brand_id===brand.id).length} produtos</p><div className="mt-3 divide-y">{products.filter(product=>product.brand_id===brand.id).map(product=><div key={product.id} className="flex items-center gap-3 py-2"><div className="size-10 shrink-0 rounded-lg bg-slate-50 p-1">{product.image_url&&<img src={product.image_url} alt="" className="h-full w-full object-contain"/>}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{product.name}</p><p className="text-xs text-slate-500">{product.code}</p></div></div>)}</div></article>)}</div></div>}
 
-          {page === "companies" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Clientes")}</h2><div className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-2"><input required className="rounded-xl border px-3 py-3" placeholder="Nome completo" value={newCompany} onChange={e=>setNewCompany(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Nome curto" value={newCompanyShortName} onChange={e=>setNewCompanyShortName(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Endereço" value={newCompanyAddress} onChange={e=>setNewCompanyAddress(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Referência (como encontrar o cliente)" value={newCompanyReference} onChange={e=>setNewCompanyReference(e.target.value)}/><div className="sm:col-span-2"><button onClick={()=>void addCompany()} className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Criar cliente</button></div></div><div className="rounded-2xl border bg-white p-4 divide-y">{companies.map(company=><div key={company.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1">{editingCompany?.id===company.id?<div className="flex flex-wrap gap-2"><input autoFocus className="min-w-0 flex-1 rounded-lg border px-3 py-2" value={editedCompanyName} onChange={e=>setEditedCompanyName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void saveCompanyEdit();if(e.key==="Escape")setEditingCompany(null);}}/><button onClick={()=>void saveCompanyEdit()} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">{t("Guardar")}</button><button onClick={()=>setEditingCompany(null)} className="rounded-lg border px-3 py-2 text-sm">{t("Cancelar")}</button></div>:<><p className="font-semibold">{company.name}</p><p className="text-xs text-slate-500">{company.short_name || "Sem nome curto"} · {company.address || "Sem endereço"} · {company.reference || "Sem referência"}</p><p className="text-xs text-slate-500">{t(company.active?"Activa":"Inactiva")}</p></>}</div>{editingCompany?.id!==company.id&&<div className="flex flex-wrap gap-2"><button onClick={()=>{setEditingCompany(company);setEditedCompanyName(company.name);}} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button><button onClick={()=>void toggleCompany(company)} className="rounded-lg border px-3 py-2 text-sm">{company.active?"Desactivar":"Activar"}</button><button onClick={()=>void deleteCompany(company)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">{t("Eliminar")}</button></div>}</div>)}</div></div>}
+          {page === "zones" && isAdmin && <div className="space-y-5"><div><h2 className="text-2xl font-bold">Zonas</h2><p className="text-sm text-slate-500">Organize os clientes por zona e subzona.</p></div><div className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-3"><input className="rounded-xl border px-3 py-3" placeholder="Zona principal (ex.: Zimpeto)" value={newZoneArea} onChange={e=>setNewZoneArea(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Subzona (ex.: Zona A)" value={newZoneName} onChange={e=>setNewZoneName(e.target.value)}/><button onClick={()=>void createZone()} className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Criar zona</button></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[...new Set(zones.map(zone=>zone.area))].map(area=><article key={area} className="rounded-2xl border bg-white p-4"><h3 className="font-bold">{area}</h3><div className="mt-3 space-y-2">{zones.filter(zone=>zone.area===area).map(zone=><div key={zone.id} className="rounded-xl bg-slate-50 p-3"><p className="text-sm font-semibold">{zone.name}</p><p className="text-xs text-slate-500">{companies.filter(company=>company.zone_id===zone.id).length} clientes</p><div className="mt-2 space-y-1">{companies.filter(company=>company.zone_id===zone.id).map(company=><p key={company.id} className="text-xs text-slate-600">{company.short_name || company.name}</p>)}</div></div>)}</div></article>)}</div></div>}
+
+          {page === "companies" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Clientes")}</h2><div className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-2"><input required className="rounded-xl border px-3 py-3" placeholder="Nome completo" value={newCompany} onChange={e=>setNewCompany(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Nome curto" value={newCompanyShortName} onChange={e=>setNewCompanyShortName(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Endereço" value={newCompanyAddress} onChange={e=>setNewCompanyAddress(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Referência (como encontrar o cliente)" value={newCompanyReference} onChange={e=>setNewCompanyReference(e.target.value)}/><select className="rounded-xl border bg-white px-3 py-3" value={newCompanyZone} onChange={e=>setNewCompanyZone(e.target.value)}><option value="">Sem zona atribuída</option>{zones.map(zone=><option key={zone.id} value={zone.id}>{zone.area} · {zone.name}</option>)}</select><div className="sm:col-span-2"><button onClick={()=>void addCompany()} className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Criar cliente</button></div></div><div className="rounded-2xl border bg-white p-4 divide-y">{companies.map(company=><div key={company.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1">{editingCompany?.id===company.id?<div className="flex flex-wrap gap-2"><input autoFocus className="min-w-0 flex-1 rounded-lg border px-3 py-2" value={editedCompanyName} onChange={e=>setEditedCompanyName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void saveCompanyEdit();if(e.key==="Escape")setEditingCompany(null);}}/><button onClick={()=>void saveCompanyEdit()} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">{t("Guardar")}</button><button onClick={()=>setEditingCompany(null)} className="rounded-lg border px-3 py-2 text-sm">{t("Cancelar")}</button></div>:<><p className="font-semibold">{company.name}</p><p className="text-xs text-slate-500">{company.short_name || "Sem nome curto"} · {company.address || "Sem endereço"} · {company.reference || "Sem referência"}</p><p className="text-xs text-slate-500">{t(company.active?"Activa":"Inactiva")}</p></>}</div>{editingCompany?.id!==company.id&&<div className="flex flex-wrap gap-2"><button onClick={()=>{setEditingCompany(company);setEditedCompanyName(company.name);}} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button><button onClick={()=>void toggleCompany(company)} className="rounded-lg border px-3 py-2 text-sm">{company.active?"Desactivar":"Activar"}</button><button onClick={()=>void deleteCompany(company)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">{t("Eliminar")}</button></div>}</div>)}</div></div>}
 
           {page === "users" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Utilizadores")}</h2><form onSubmit={saveUser} className="grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-4"><input required minLength={3} maxLength={40} className="rounded-xl border px-3 py-3" placeholder={t("Nome de utilizador")} value={editingUser?.username ?? newUsername} onChange={e=>editingUser?setEditingUser({...editingUser,username:e.target.value}):setNewUsername(e.target.value)}/>{!editingUser&&<input required minLength={8} type="password" className="rounded-xl border px-3 py-3" placeholder={t("Palavra-passe inicial")} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>}<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editingUser?.isAdmin ?? newUserAdmin} onChange={e=>editingUser?setEditingUser({...editingUser,isAdmin:e.target.checked}):setNewUserAdmin(e.target.checked)}/>{t("Acesso administrativo")}</label>{editingUser&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editingUser.active} onChange={e=>setEditingUser({...editingUser,active:e.target.checked})}/>{t("Conta activa")}</label>}<div className="flex gap-2"><button disabled={busy} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white">{t(editingUser?"Guardar alterações":"Criar utilizador")}</button>{editingUser&&<button type="button" onClick={()=>setEditingUser(null)} className="rounded-xl border px-4 py-3 text-sm">{t("Cancelar")}</button>}</div></form><div className="rounded-2xl border bg-white p-4 divide-y">{users.map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{u.username}</p><p className="text-xs text-slate-500">{t(u.isAdmin?"Administrador":"Utilizador")} · {t(u.active?"Activo":"Desactivado")}</p></div><button onClick={()=>setEditingUser(u)} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button></div>)}</div></div>}
 
