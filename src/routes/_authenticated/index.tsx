@@ -35,7 +35,6 @@ function Workspace() {
   const [username, setUsername] = useState("Utilizador");
   const [isAdmin, setIsAdmin] = useState(false);
   const [page, setPage] = useState<Page>("home");
-  const [catalogExpanded] = useState(true);
   const [showProductForm, setShowProductForm] = useState(false);
   const [showBrandForm, setShowBrandForm] = useState(false);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
