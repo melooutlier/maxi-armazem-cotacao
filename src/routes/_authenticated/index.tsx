@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Building2, ChevronRight, ClipboardList, Languages, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, ShoppingCart, UserRound, Users, X } from "lucide-react";
+import { BarChart3, Building2, ChevronRight, ClipboardList, Languages, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, ShoppingCart, UserRound, Users, X, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ImageOptimizationPanel } from "@/components/image-optimization-panel";
@@ -235,6 +235,12 @@ function Workspace() {
   const [newZoneName, setNewZoneName] = useState("");
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [editedCompanyName, setEditedCompanyName] = useState("");
+  const [editedCompanyShortName, setEditedCompanyShortName] = useState("");
+  const [editedCompanyAddress, setEditedCompanyAddress] = useState("");
+  const [editedCompanyReference, setEditedCompanyReference] = useState("");
+  const [editedCompanyZone, setEditedCompanyZone] = useState("");
+  const [showCompanyForm, setShowCompanyForm] = useState(false);
+  const [companyPage, setCompanyPage] = useState(1);
   const [newBrand, setNewBrand] = useState("");
   const [newCategory, setNewCategory] = useState("");
   const [productForm, setProductForm] = useState({ code: "", name: "", description: "", unit: "UN", brand_id: "", category_id: "", price: "0", image_url: "" });
@@ -422,9 +428,20 @@ function Workspace() {
 
   async function saveCompanyEdit() {
     if (!editingCompany || !editedCompanyName.trim()) return;
-    const { error } = await supabase.from("companies").update({ name: editedCompanyName.trim() }).eq("id", editingCompany.id);
+    const { error } = await supabase.from("companies").update({
+      name: editedCompanyName.trim(),
+      short_name: editedCompanyShortName.trim() || null,
+      address: editedCompanyAddress.trim() || null,
+      reference: editedCompanyReference.trim() || null,
+      zone_id: editedCompanyZone || null,
+    }).eq("id", editingCompany.id);
     if (error) toast.error(error.message);
-    else { toast.success(t("Nome da empresa actualizado.")); setEditingCompany(null); setEditedCompanyName(""); await loadData(); }
+    else {
+      toast.success("Cliente actualizado.");
+      setEditingCompany(null);
+      setEditedCompanyName("");
+      await loadData();
+    }
   }
 
   async function deleteCompany(company: Company) {
@@ -678,7 +695,58 @@ function Workspace() {
 
           {page === "zones" && isAdmin && <div className="space-y-5"><div><h2 className="text-2xl font-bold">Zonas</h2><p className="text-sm text-slate-500">Organize os clientes por zona e subzona.</p></div><div className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-3"><input className="rounded-xl border px-3 py-3" placeholder="Zona principal (ex.: Zimpeto)" value={newZoneArea} onChange={e=>setNewZoneArea(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Subzona (ex.: Zona A)" value={newZoneName} onChange={e=>setNewZoneName(e.target.value)}/><button onClick={()=>void createZone()} className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Criar zona</button></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[...new Set(zones.map(zone=>zone.area))].map(area=><article key={area} className="rounded-2xl border bg-white p-4"><h3 className="font-bold">{area}</h3><div className="mt-3 space-y-2">{zones.filter(zone=>zone.area===area).map(zone=><div key={zone.id} className="rounded-xl bg-slate-50 p-3"><p className="text-sm font-semibold">{zone.name}</p><p className="text-xs text-slate-500">{companies.filter(company=>company.zone_id===zone.id).length} clientes</p><div className="mt-2 space-y-1">{companies.filter(company=>company.zone_id===zone.id).map(company=><p key={company.id} className="text-xs text-slate-600">{company.short_name || company.name}</p>)}</div></div>)}</div></article>)}</div></div>}
 
-          {page === "companies" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Clientes")}</h2><div className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-2"><input required className="rounded-xl border px-3 py-3" placeholder="Nome completo" value={newCompany} onChange={e=>setNewCompany(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Nome curto" value={newCompanyShortName} onChange={e=>setNewCompanyShortName(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Endereço" value={newCompanyAddress} onChange={e=>setNewCompanyAddress(e.target.value)}/><input className="rounded-xl border px-3 py-3" placeholder="Referência (como encontrar o cliente)" value={newCompanyReference} onChange={e=>setNewCompanyReference(e.target.value)}/><select className="rounded-xl border bg-white px-3 py-3" value={newCompanyZone} onChange={e=>setNewCompanyZone(e.target.value)}><option value="">Sem zona atribuída</option>{zones.map(zone=><option key={zone.id} value={zone.id}>{zone.area} · {zone.name}</option>)}</select><div className="sm:col-span-2"><button onClick={()=>void addCompany()} className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Criar cliente</button></div></div><div className="rounded-2xl border bg-white p-4 divide-y">{companies.map(company=><div key={company.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1">{editingCompany?.id===company.id?<div className="flex flex-wrap gap-2"><input autoFocus className="min-w-0 flex-1 rounded-lg border px-3 py-2" value={editedCompanyName} onChange={e=>setEditedCompanyName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void saveCompanyEdit();if(e.key==="Escape")setEditingCompany(null);}}/><button onClick={()=>void saveCompanyEdit()} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">{t("Guardar")}</button><button onClick={()=>setEditingCompany(null)} className="rounded-lg border px-3 py-2 text-sm">{t("Cancelar")}</button></div>:<><p className="font-semibold">{company.name}</p><p className="text-xs text-slate-500">{company.short_name || "Sem nome curto"} · {company.address || "Sem endereço"} · {company.reference || "Sem referência"}</p><p className="text-xs text-slate-500">{t(company.active?"Activa":"Inactiva")}</p></>}</div>{editingCompany?.id!==company.id&&<div className="flex flex-wrap gap-2"><button onClick={()=>{setEditingCompany(company);setEditedCompanyName(company.name);}} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button><button onClick={()=>void toggleCompany(company)} className="rounded-lg border px-3 py-2 text-sm">{company.active?"Desactivar":"Activar"}</button><button onClick={()=>void deleteCompany(company)} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600">{t("Eliminar")}</button></div>}</div>)}</div></div>}
+          {page === "companies" && isAdmin && <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h2 className="text-2xl font-bold text-slate-900">Clientes</h2><p className="text-sm text-slate-500">Gerencie os seus clientes</p></div>
+              <button onClick={()=>setShowCompanyForm(value=>!value)} className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"><span className="text-lg leading-none">+</span> Criar Cliente</button>
+            </div>
+            {showCompanyForm && <form onSubmit={e=>{e.preventDefault();void addCompany();setShowCompanyForm(false);}} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
+              <input required className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Nome completo" value={newCompany} onChange={e=>setNewCompany(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Nome curto" value={newCompanyShortName} onChange={e=>setNewCompanyShortName(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Endereço" value={newCompanyAddress} onChange={e=>setNewCompanyAddress(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Referência" value={newCompanyReference} onChange={e=>setNewCompanyReference(e.target.value)}/>
+              <select className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" value={newCompanyZone} onChange={e=>setNewCompanyZone(e.target.value)}><option value="">Sem zona atribuída</option>{zones.map(zone=><option key={zone.id} value={zone.id}>{zone.area} · {zone.name}</option>)}</select>
+              <div className="flex gap-2"><button type="submit" className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white">Guardar Cliente</button><button type="button" onClick={()=>setShowCompanyForm(false)} className="rounded-lg border px-4 py-2.5 text-sm">Cancelar</button></div>
+            </form>}
+            {editingCompany && <form onSubmit={e=>{e.preventDefault();void saveCompanyEdit();}} className="grid gap-3 rounded-xl border border-blue-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
+              <input required className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Nome completo" value={editedCompanyName} onChange={e=>setEditedCompanyName(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Nome curto" value={editedCompanyShortName} onChange={e=>setEditedCompanyShortName(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Endereço" value={editedCompanyAddress} onChange={e=>setEditedCompanyAddress(e.target.value)}/>
+              <input className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Referência" value={editedCompanyReference} onChange={e=>setEditedCompanyReference(e.target.value)}/>
+              <select className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" value={editedCompanyZone} onChange={e=>setEditedCompanyZone(e.target.value)}><option value="">Sem zona atribuída</option>{zones.map(zone=><option key={zone.id} value={zone.id}>{zone.area} · {zone.name}</option>)}</select>
+              <div className="flex gap-2"><button type="submit" className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white">Guardar alterações</button><button type="button" onClick={()=>setEditingCompany(null)} className="rounded-lg border px-4 py-2.5 text-sm">Cancelar</button></div>
+            </form>}
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                  <thead className="bg-slate-50 text-slate-700"><tr>
+                    <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">Nome Completo</th>
+                    <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">Nome Curto</th>
+                    <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">Endereço</th>
+                    <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">Referência</th>
+                    <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">Estado</th>
+                    <th className="border-b border-slate-200 px-4 py-3 text-center font-semibold">Ações</th>
+                  </tr></thead>
+                  <tbody>{companies.slice((companyPage-1)*5,companyPage*5).map(company=><tr key={company.id} className="transition hover:bg-slate-50/70">
+                    <td className="border-b border-r border-slate-200 px-4 py-3 font-medium text-slate-800">{company.name}</td>
+                    <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">{company.short_name || "—"}</td>
+                    <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">{company.address || "—"}</td>
+                    <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">{company.reference || "—"}</td>
+                    <td className="border-b border-r border-slate-200 px-4 py-3"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${company.active?"bg-green-100 text-green-700":"bg-slate-100 text-slate-600"}`}>{company.active?"Ativo":"Inativo"}</span></td>
+                    <td className="border-b border-slate-200 px-4 py-2"><div className="flex items-center justify-center gap-2">
+                      <button aria-label={`Editar ${company.name}`} title="Editar" onClick={()=>{setEditingCompany(company);setEditedCompanyName(company.name);setEditedCompanyShortName(company.short_name??"");setEditedCompanyAddress(company.address??"");setEditedCompanyReference(company.reference??"");setEditedCompanyZone(company.zone_id??"");}} className="grid size-9 place-items-center rounded-lg border border-slate-200 text-blue-600 transition hover:bg-blue-50"><Pencil className="size-4"/></button>
+                      <button aria-label={`Eliminar ${company.name}`} title="Eliminar" onClick={()=>void deleteCompany(company)} className="grid size-9 place-items-center rounded-lg border border-slate-200 text-red-600 transition hover:bg-red-50"><Trash2 className="size-4"/></button>
+                    </div></td>
+                  </tr>)}{!companies.length&&<tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Ainda não existem clientes registados.</td></tr>}</tbody>
+                </table>
+              </div>
+              <div className="flex items-center justify-end gap-2 px-4 py-3">
+                <button disabled={companyPage<=1} onClick={()=>setCompanyPage(value=>Math.max(1,value-1))} aria-label="Página anterior" className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40">‹</button>
+                {Array.from({length:Math.max(1,Math.ceil(companies.length/5))},(_,index)=>index+1).map(number=><button key={number} onClick={()=>setCompanyPage(number)} className={`grid size-9 place-items-center rounded-lg border text-sm font-semibold ${companyPage===number?"border-green-600 bg-green-600 text-white":"border-slate-200 text-slate-700 hover:bg-slate-50"}`}>{number}</button>)}
+                <button disabled={companyPage>=Math.max(1,Math.ceil(companies.length/5))} onClick={()=>setCompanyPage(value=>Math.min(Math.max(1,Math.ceil(companies.length/5)),value+1))} aria-label="Próxima página" className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40">›</button>
+              </div>
+            </div>
+          </div>}
 
           {page === "users" && isAdmin && <div className="space-y-5"><h2 className="text-2xl font-bold">{t("Utilizadores")}</h2><form onSubmit={saveUser} className="grid gap-3 rounded-2xl border bg-white p-5 md:grid-cols-4"><input required minLength={3} maxLength={40} className="rounded-xl border px-3 py-3" placeholder={t("Nome de utilizador")} value={editingUser?.username ?? newUsername} onChange={e=>editingUser?setEditingUser({...editingUser,username:e.target.value}):setNewUsername(e.target.value)}/>{!editingUser&&<input required minLength={8} type="password" className="rounded-xl border px-3 py-3" placeholder={t("Palavra-passe inicial")} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>}<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editingUser?.isAdmin ?? newUserAdmin} onChange={e=>editingUser?setEditingUser({...editingUser,isAdmin:e.target.checked}):setNewUserAdmin(e.target.checked)}/>{t("Acesso administrativo")}</label>{editingUser&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editingUser.active} onChange={e=>setEditingUser({...editingUser,active:e.target.checked})}/>{t("Conta activa")}</label>}<div className="flex gap-2"><button disabled={busy} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white">{t(editingUser?"Guardar alterações":"Criar utilizador")}</button>{editingUser&&<button type="button" onClick={()=>setEditingUser(null)} className="rounded-xl border px-4 py-3 text-sm">{t("Cancelar")}</button>}</div></form><div className="rounded-2xl border bg-white p-4 divide-y">{users.map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{u.username}</p><p className="text-xs text-slate-500">{t(u.isAdmin?"Administrador":"Utilizador")} · {t(u.active?"Activo":"Desactivado")}</p></div><button onClick={()=>setEditingUser(u)} className="rounded-lg border px-3 py-2 text-sm">{t("Editar")}</button></div>)}</div></div>}
 
