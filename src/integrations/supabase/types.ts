@@ -36,22 +36,34 @@ export type Database = {
       companies: {
         Row: {
           active: boolean
+          address: string | null
           created_at: string
           id: string
           name: string
+          reference: string | null
+          short_name: string | null
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          address?: string | null
           created_at?: string
           id?: string
           name: string
+          reference?: string | null
+          short_name?: string | null
+          zone_id?: string | null
         }
         Update: {
           active?: boolean
+          address?: string | null
           created_at?: string
           id?: string
           name?: string
+          reference?: string | null
+          short_name?: string | null
+          zone_id?: string | null
         }
         Relationships: []
       }
@@ -343,6 +355,7 @@ export type Database = {
           id: string
           image_url: string | null
           name: string
+          price: number
           sort_order: number
           unit: string
           updated_at: string
@@ -359,6 +372,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name: string
+          price?: number
           sort_order?: number
           unit?: string
           updated_at?: string
@@ -374,6 +388,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: string
+          price?: number
           sort_order?: number
           unit?: string
           updated_at?: string
@@ -456,6 +471,12 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      zones: {
+        Row: { id: string; area: string; name: string; created_at: string }
+        Insert: { id?: string; area: string; name: string; created_at?: string }
+        Update: { id?: string; area?: string; name?: string; created_at?: string }
+        Relationships: []
       }
       user_profiles: {
         Row: {
