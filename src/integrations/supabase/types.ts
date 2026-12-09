@@ -246,6 +246,7 @@ export type Database = {
           created_by: string
           id: string
           notes: string | null
+          route_visit_id: string | null
           status: string
           updated_at: string
         }
@@ -256,6 +257,7 @@ export type Database = {
           created_by: string
           id?: string
           notes?: string | null
+          route_visit_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -265,6 +267,7 @@ export type Database = {
           created_by?: string
           id?: string
           notes?: string | null
+          route_visit_id?: string | null
           status?: string
           updated_at?: string
         }
