@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, BarChart3, Building2, ChevronDown, ChevronRight, ClipboardList, Languages, LayoutDashboard, LogOut, Package, Route as RouteIcon, ShoppingCart, UserRound, Users } from "lucide-react";
+import { BarChart3, Building2, ChevronRight, ClipboardList, Languages, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, ShoppingCart, UserRound, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ImageOptimizationPanel } from "@/components/image-optimization-panel";
@@ -16,7 +16,7 @@ type OrderItem = Tables<"order_items">;
 type DailyRoute = Tables<"daily_routes">;
 type RouteVisit = Tables<"route_visits">;
 type AppUser = { id: string; username: string; isAdmin: boolean; active: boolean; createdAt: string };
-type Page = "home" | "dashboard" | "orders" | "routes" | "catalog" | "companies" | "users" | "history";
+type Page = "home" | "dashboard" | "orders" | "routes" | "catalog" | "products" | "brands" | "companies" | "users" | "history";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [
@@ -35,9 +35,19 @@ function Workspace() {
   const [username, setUsername] = useState("Utilizador");
   const [isAdmin, setIsAdmin] = useState(false);
   const [page, setPage] = useState<Page>("home");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [language, setLanguage] = useState<"pt" | "en">(() => typeof window !== "undefined" && window.localStorage.getItem("nespection-language") === "en" ? "en" : "pt");
   const translations: Record<string, string> = {
     "Painel de controlo": "Dashboard",
+    "Clientes": "Clients",
+    "Relatórios de Encomendas": "Order reports",
+    "Criar produto": "Create product",
+    "Criar cliente": "Create client",
+    "Nome completo": "Full name",
+    "Nome curto": "Short name",
+    "Endereço": "Address",
+    "Referência": "Reference",
+    "Produtos": "Products",
     "Encomendas": "Orders",
     "Rotas": "Routes",
     "Produtos e marcas": "Products & brands",
@@ -583,22 +593,24 @@ function Workspace() {
 
   const visibleOrders = orders.filter((order) => isAdmin || order.created_by === userId);
   const reportOrders = visibleOrders.filter((order) => historyFilter === "all" || order.company_id === historyFilter);
-  const nav: { id: Page; label: string }[] = isAdmin
-    ? [{ id: "dashboard", label: "Painel de controlo" }, { id: "orders", label: "Encomendas" }, { id: "routes", label: "Rotas" }, { id: "catalog", label: "Produtos e marcas" }, { id: "companies", label: "Empresas" }, { id: "users", label: "Utilizadores" }, { id: "history", label: "Histórico e relatórios" }]
-    : [{ id: "orders", label: "Encomendas" }, { id: "routes", label: "Rotas" }, { id: "history", label: "Histórico" }];
+  const nav: { id: Page; label: string; icon: typeof Package }[] = isAdmin
+    ? [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }, { id: "products", label: "Produtos", icon: Package }, { id: "brands", label: "Marcas", icon: Building2 }, { id: "companies", label: "Clientes", icon: Users }, { id: "routes", label: "Rotas", icon: RouteIcon }, { id: "orders", label: "Encomendas", icon: ClipboardList }, { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 }, { id: "users", label: "Utilizadores", icon: UserRound }]
+    : [{ id: "routes", label: "Rotas", icon: RouteIcon }, { id: "orders", label: "Encomendas", icon: ClipboardList }, { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 }];
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#eaf8f2] text-[#003d2b]">{t("A carregar NESPECTION…")}</main>;
 
   return (
     <main className="min-h-screen bg-[#eaf8f2] text-[#003d2b]">
       <div className="min-h-screen">
-        <header className="sticky top-0 z-20 border-b border-emerald-100 bg-[#003d2b] text-white shadow-sm">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-            <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#28e47b] to-[#00a85a]"><Package className="size-6 text-[#003d2b]" strokeWidth={2.4}/></div><span className="text-lg font-extrabold">NESPECTION</span></div>
-            <div className="flex shrink-0 items-center gap-3 text-sm"><label className="inline-flex items-center gap-1 rounded-lg border border-emerald-100/30 bg-white/10 px-2 py-2 text-white" title="Language"><Languages className="size-4"/><select aria-label="Language" value={language} onChange={e=>setLanguage(e.target.value as "pt"|"en")} className="bg-transparent font-semibold outline-none"><option className="text-slate-900" value="pt">PT</option><option className="text-slate-900" value="en">EN</option></select></label><span className="hidden items-center gap-2 rounded-lg border border-white/20 px-3 py-2 font-medium sm:inline-flex"><UserRound className="size-4"/>{username}</span><button aria-label={t("Sair")} title={t("Sair")} onClick={() => void supabase.auth.signOut().then(() => window.location.assign("/auth"))} className="rounded-lg border border-white/20 px-3 py-2 hover:bg-white/10">{t("Sair")}</button></div>
-          </div>
-        </header>
-        <div className="mx-auto max-w-7xl px-6 py-6">
+        <div className="flex min-h-screen">
+          <aside className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#062b3f] text-white shadow-xl transition-all duration-300 md:sticky md:top-0 md:h-screen ${sidebarOpen ? "w-64" : "w-[76px]"} ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4"><div className="flex min-w-0 items-center gap-2"><div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500 text-lg font-black text-white">✓</div>{sidebarOpen && <span className="truncate text-base font-extrabold tracking-tight">NESPECTION</span>}</div><button onClick={()=>setSidebarOpen(false)} className="rounded-lg p-2 text-white/80 hover:bg-white/10 md:hidden" aria-label="Fechar menu"><X className="size-5"/></button></div>
+            <nav className="flex-1 space-y-1 overflow-y-auto p-3">{nav.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setPage(item.id);setSidebarOpen(false);}} title={sidebarOpen?undefined:t(item.label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${page===item.id?"bg-emerald-600 text-white shadow-sm":"text-slate-200 hover:bg-white/10"}`}><Icon className="size-5 shrink-0"/>{sidebarOpen&&<span className="min-w-0 truncate">{t(item.label)}</span>}</button>})}</nav>
+            <div className="border-t border-white/10 p-3"><div className={`flex items-center gap-2 rounded-xl bg-white/5 p-2 ${sidebarOpen?"":"justify-center"}`}><UserRound className="size-5 shrink-0"/>{sidebarOpen&&<span className="truncate text-sm font-medium">{username}</span>}</div></div>
+          </aside>
+          <div className="min-w-0 flex-1">
+            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-6"><div className="flex items-center gap-3"><button onClick={()=>setSidebarOpen(v=>!v)} className="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:inline-flex" aria-label="Mostrar ou ocultar menu">{sidebarOpen?<PanelLeftClose className="size-5"/>:<PanelLeftOpen className="size-5"/>}</button><button onClick={()=>setSidebarOpen(v=>!v)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden" aria-label="Abrir menu"><Menu className="size-5"/></button><h1 className="text-sm font-bold text-slate-800 sm:text-base">{t(nav.find(item=>item.id===page)?.label ?? "Dashboard")}</h1></div><div className="flex items-center gap-2"><label className="inline-flex items-center gap-1 rounded-lg border bg-white px-2 py-2 text-slate-700" title="Language"><Languages className="size-4"/><select aria-label="Language" value={language} onChange={e=>setLanguage(e.target.value as "pt"|"en")} className="bg-transparent text-sm font-semibold outline-none"><option value="pt">PT</option><option value="en">EN</option></select></label><button onClick={() => void supabase.auth.signOut().then(() => window.location.assign("/auth"))} className="rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{t("Sair")}</button></div></header>
+            <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
         <section className="min-w-0">
           {page !== "home" && <div className="mb-5"><button onClick={() => setPage("home")} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-[#00583a] shadow-sm transition hover:bg-emerald-50"><ChevronRight className="size-4 rotate-180"/>{language === "en" ? "Main menu" : "Menu principal"}</button></div>}
           {page === "home" && <div className="space-y-3 sm:space-y-6"><div><h2 className="text-lg font-bold sm:text-2xl">{t("Bem-vindo ao NESPECTION")}, {username} 👋</h2><p className="mt-1 text-xs text-slate-500 sm:text-sm">{t("Controle encomendas, rotas, produtos e empresas num único lugar.")}</p></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">{[{label:t("Encomendas"),value:visibleOrders.length},{label:t("Rotas"),value:routes.length},{label:t("Produtos"),value:products.filter(p=>p.active).length},{label:t("Empresas"),value:activeCompanies.length}].map(metric=><div key={metric.label} className="flex aspect-[1.65/1] flex-col justify-center rounded-xl border bg-white px-3 py-2 shadow-sm sm:aspect-auto sm:rounded-2xl sm:p-5"><p className="text-[11px] leading-tight text-slate-500 sm:text-sm">{metric.label}</p><p className="mt-1 text-xl font-bold tabular-nums sm:mt-2 sm:text-3xl">{metric.value}</p></div>)}</div><div><h3 className="mb-2 text-sm font-bold sm:mb-3 sm:text-base">{t("Acesso rápido")}</h3><div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-2">{nav.filter(item=>item.id!=="dashboard").map(item=>{const Icon=ICONS[item.id]??Package;return <button key={item.id} onClick={()=>setPage(item.id)} className="flex min-h-16 items-center gap-4 rounded-2xl border bg-white px-4 py-4 text-left shadow-sm transition hover:border-emerald-500 sm:min-h-20 sm:gap-5 sm:px-5 sm:py-5 lg:min-h-14 lg:gap-3 lg:px-4 lg:py-3"><Icon className="size-7 shrink-0 text-emerald-700 sm:size-9 lg:size-6"/><span className="min-w-0 flex-1 text-base font-semibold leading-tight sm:text-lg lg:text-sm">{t(item.label)}</span><ChevronRight className="size-5 shrink-0 text-slate-400 sm:size-6 lg:size-5"/></button>})}</div></div></div>}
@@ -631,8 +643,9 @@ function Workspace() {
 
           {page === "history" && <div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">{t(isAdmin?"Histórico e relatórios":"Histórico")}</h2><p className="text-sm text-slate-500">{t(isAdmin?"Consulte todas as encomendas do sistema.":"Consulte as suas encomendas anteriores.")}</p></div><select className="rounded-xl border bg-white px-3 py-2" value={historyFilter} onChange={e=>setHistoryFilter(e.target.value)}><option value="all">{t("Todas as empresas")}</option>{companies.map(company=><option key={company.id} value={company.id}>{company.name}</option>)}</select></div><div className="space-y-3">{reportOrders.map(order=><article key={order.id} className="rounded-2xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{companies.find(c=>c.id===order.company_id)?.name ?? "Empresa"}</p><p className="text-xs text-slate-500">{new Date(order.created_at).toLocaleString("pt-MZ")} · {orderItems.filter(i=>i.order_id===order.id).length} produtos</p></div><div className="flex items-center gap-2">{order.status !== "submitted" && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{order.status}</span>}<button onClick={()=>void exportOrder(order)} className="rounded-lg border px-3 py-2 text-sm font-semibold">{t("Exportar Excel")}</button></div></div><div className="mt-3 divide-y">{orderItems.filter(i=>i.order_id===order.id).map(item=><div key={item.id} className="flex justify-between gap-3 py-2 text-sm"><span>{item.product_code} · {item.product_name}</span><span className="font-semibold">{item.quantity.toFixed(2).replace(".",",")} {item.unit}</span></div>)}</div></article>)}{!reportOrders.length&&<Empty text={t("Ainda não existem encomendas neste histórico.")}/>}</div></div>}
         </section>
+            </div>
+          </div>
         </div>
-      </div>
       {confirmation && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 px-4 py-6" role="presentation">
         <section role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
           <h2 id="confirmation-title" className="text-center text-lg font-bold text-slate-900">{t("Confirmar acção")}</h2>
