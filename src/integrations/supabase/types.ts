@@ -625,6 +625,7 @@ export type Database = {
       zones: {
         Row: {
           area: string
+          active: boolean
           created_at: string
           id: string
           name: string
@@ -632,6 +633,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           area: string
+          active?: boolean
           created_at?: string
           id?: string
           name: string
