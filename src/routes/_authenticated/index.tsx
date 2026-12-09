@@ -276,7 +276,7 @@ function Workspace() {
         supabase.from("daily_routes").select("*").order("route_date", { ascending: false }),
         supabase.from("route_visits").select("*").order("position"),
       ]);
-      const firstError = [profileRes.error, rolesRes.error, companiesRes.error, zonesRes.error, productsRes.error, brandsRes.error, categoriesRes.error, ordersRes.error, itemsRes.error, routesRes.error, routeVisitsRes.error].find(Boolean);
+      const firstError = [profileRes.error, rolesRes.error, companiesRes.error, productsRes.error, brandsRes.error, categoriesRes.error, ordersRes.error, itemsRes.error, routesRes.error, routeVisitsRes.error].find(Boolean);
       if (firstError) throw firstError;
       const admin = (rolesRes.data ?? []).some((r) => r.role === "admin");
       setIsAdmin(admin);
