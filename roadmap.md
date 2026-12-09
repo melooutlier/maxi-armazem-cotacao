@@ -9,6 +9,10 @@
 - [ ] Ligar o stock ao ERP (aguardando o nome do sistema e a disponibilidade de integração).
 - [ ] Validar os fluxos, os avisos de segurança, os metadados e os testes; guardar as alterações.
 
+## Design de referência NESPECTION
+- [ ] Reproduzir o menu, cabeçalho, Dashboard, Catálogo, Marcas, Clientes, Rotas, detalhe do cliente e carrinho da imagem enviada, mantendo as funções existentes.
+- [ ] Verificar os ecrãs em computador e telemóvel, corrigir a compilação e executar os testes.
+
 ## Otimização de fotografias
 - [x] Criar fila persistente e operações administrativas reversíveis.
 - [x] Implementar Canvas e painel com comparação e progresso.

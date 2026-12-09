@@ -79,6 +79,20 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-app-shell: var(--app-shell);
+  --color-app-nav: var(--app-nav);
+  --color-app-nav-foreground: var(--app-nav-foreground);
+  --color-app-nav-hover: var(--app-nav-hover);
+  --color-app-active: var(--app-active);
+  --color-app-active-foreground: var(--app-active-foreground);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-hover: var(--app-accent-hover);
+  --color-app-text: var(--app-text);
+  --color-app-muted: var(--app-muted);
+  --color-app-border: var(--app-border);
+  --color-app-blue: var(--app-blue);
+  --color-app-orange: var(--app-orange);
+  --color-app-lime: var(--app-lime);
 }
 
 :root {
@@ -124,6 +138,20 @@
   --success: oklch(0.52 0.13 153);
   --warning: oklch(0.78 0.14 78);
   --warning-foreground: oklch(0.43 0.09 73);
+  --app-shell: oklch(0.976 0.006 240);
+  --app-nav: oklch(0.255 0.045 230);
+  --app-nav-foreground: oklch(0.97 0.008 230);
+  --app-nav-hover: oklch(0.32 0.05 230);
+  --app-active: oklch(0.68 0.19 145);
+  --app-active-foreground: oklch(0.995 0 0);
+  --app-accent: oklch(0.65 0.19 145);
+  --app-accent-hover: oklch(0.56 0.17 145);
+  --app-text: oklch(0.23 0.035 240);
+  --app-muted: oklch(0.52 0.025 240);
+  --app-border: oklch(0.91 0.015 240);
+  --app-blue: oklch(0.55 0.19 260);
+  --app-orange: oklch(0.72 0.16 65);
+  --app-lime: oklch(0.72 0.18 125);
 }
 
 .dark {
@@ -212,6 +240,76 @@
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* Shared NESPECTION workspace surfaces and controls from the approved reference. */
+@utility app-card {
+  background-color: var(--card);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px oklch(0.23 0.035 240 / 4%);
+}
+
+@utility app-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: var(--app-accent);
+  color: var(--app-active-foreground);
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px oklch(0.23 0.035 240 / 8%);
+  transition: background-color 150ms ease;
+  &:hover { background-color: var(--app-accent-hover); }
+  &:disabled { opacity: 0.5; }
+}
+
+@utility app-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  background-color: var(--card);
+  color: var(--app-text);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  &:hover { background-color: var(--muted); }
+}
+
+@utility app-input {
+  width: 100%;
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  background-color: var(--card);
+  color: var(--app-text);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+  &::placeholder { color: var(--app-muted); }
+  &:focus { border-color: var(--app-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--app-accent) 18%, transparent); }
+}
+
+@utility app-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  background-color: var(--card);
+  color: var(--app-muted);
+  &:hover { background-color: var(--muted); color: var(--app-text); }
 }
 
 /* Package photographs always sit on pure white, including dark mode. */
