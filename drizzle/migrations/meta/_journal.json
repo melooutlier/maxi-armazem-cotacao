@@ -148,6 +148,13 @@
       "when": 1796798713736,
       "tag": "0020_restore_order_visit_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796877435677,
+      "tag": "0021_restore_catalog_activation_fields",
+      "breakpoints": true
     }
   ]
 }

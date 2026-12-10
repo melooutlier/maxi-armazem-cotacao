@@ -139,9 +139,9 @@
   --warning: oklch(0.78 0.14 78);
   --warning-foreground: oklch(0.43 0.09 73);
   --app-shell: oklch(0.976 0.006 240);
-  --app-nav: oklch(0.255 0.045 230);
+  --app-nav: oklch(0.28 0.04 250);
   --app-nav-foreground: oklch(0.97 0.008 230);
-  --app-nav-hover: oklch(0.32 0.05 230);
+  --app-nav-hover: oklch(0.34 0.04 250);
   --app-active: oklch(0.68 0.19 145);
   --app-active-foreground: oklch(0.995 0 0);
   --app-accent: oklch(0.65 0.19 145);
@@ -232,7 +232,6 @@
   }
 }
 
-
 /* Prevent mobile browsers from zooming automatically when a form field receives focus. */
 @media screen and (max-width: 1024px) {
   input,
@@ -265,8 +264,12 @@
   font-weight: 600;
   box-shadow: 0 1px 2px oklch(0.23 0.035 240 / 8%);
   transition: background-color 150ms ease;
-  &:hover { background-color: var(--app-accent-hover); }
-  &:disabled { opacity: 0.5; }
+  &:hover {
+    background-color: var(--app-accent-hover);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
 }
 
 @utility app-secondary-button {
@@ -282,7 +285,9 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 600;
-  &:hover { background-color: var(--muted); }
+  &:hover {
+    background-color: var(--muted);
+  }
 }
 
 @utility app-input {
@@ -295,8 +300,13 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
   outline: none;
-  &::placeholder { color: var(--app-muted); }
-  &:focus { border-color: var(--app-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--app-accent) 18%, transparent); }
+  &::placeholder {
+    color: var(--app-muted);
+  }
+  &:focus {
+    border-color: var(--app-accent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--app-accent) 18%, transparent);
+  }
 }
 
 @utility app-icon-button {
@@ -309,14 +319,16 @@
   border-radius: 0.5rem;
   background-color: var(--card);
   color: var(--app-muted);
-  &:hover { background-color: var(--muted); color: var(--app-text); }
+  &:hover {
+    background-color: var(--muted);
+    color: var(--app-text);
+  }
 }
 
 /* Package photographs always sit on pure white, including dark mode. */
 @utility product-photo {
   background-color: #ffffff;
 }
-
 
 /* Hide the Lovable editor badge injected by the development platform. */
 #lovable-badge,

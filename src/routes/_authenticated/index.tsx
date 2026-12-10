@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Bell,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock3,
+  Home,
+  LogOut,
+  MapPin,
+  Menu,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Store,
+  X,
   BarChart3,
   Building2,
   ChevronRight,
@@ -76,6 +90,15 @@ function Workspace() {
   const [username, setUsername] = useState("Utilizador");
   const [isAdmin, setIsAdmin] = useState(false);
   const [page, setPage] = useState<Page>("home");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [catalogExpanded, setCatalogExpanded] = useState(true);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [selectedArea, setSelectedArea] = useState("");
+  const [showRouteForm, setShowRouteForm] = useState(false);
+  const [brandMenu, setBrandMenu] = useState<string | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showProductManagement, setShowProductManagement] = useState(false);
   const [showProductForm, setShowProductForm] = useState(false);
   const [showBrandForm, setShowBrandForm] = useState(false);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
@@ -552,15 +575,13 @@ function Workspace() {
         .select()
         .single();
       if (error) throw error;
-      const { error: visitsError } = await supabase
-        .from("route_visits")
-        .insert(
-          routeCompanyIds.map((id, index) => ({
-            route_id: route.id,
-            company_id: id,
-            position: index,
-          })),
-        );
+      const { error: visitsError } = await supabase.from("route_visits").insert(
+        routeCompanyIds.map((id, index) => ({
+          route_id: route.id,
+          company_id: id,
+          position: index,
+        })),
+      );
       if (visitsError) throw visitsError;
       setRouteCompanyIds([]);
       toast.success(t("Rota diária atribuída."));
@@ -650,15 +671,13 @@ function Workspace() {
 
   async function addCompany() {
     if (!newCompany.trim()) return;
-    const { error } = await supabase
-      .from("companies")
-      .insert({
-        name: newCompany.trim(),
-        short_name: newCompanyShortName.trim() || null,
-        address: newCompanyAddress.trim() || null,
-        reference: newCompanyReference.trim() || null,
-        zone_id: newCompanyZone || null,
-      });
+    const { error } = await supabase.from("companies").insert({
+      name: newCompany.trim(),
+      short_name: newCompanyShortName.trim() || null,
+      address: newCompanyAddress.trim() || null,
+      reference: newCompanyReference.trim() || null,
+      zone_id: newCompanyZone || null,
+    });
     if (error) toast.error(error.message);
     else {
       setNewCompany("");
@@ -1056,7 +1075,7 @@ function Workspace() {
   );
   const nav: { id: Page; label: string; icon: typeof Package }[] = isAdmin
     ? [
-        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { id: "dashboard", label: "Dashboard", icon: Home },
         { id: "catalog", label: "Catálogo", icon: Package },
         { id: "companies", label: "Clientes", icon: Users },
         { id: "zones", label: "Zonas", icon: Building2 },
@@ -1071,119 +1090,188 @@ function Workspace() {
         { id: "history", label: "Relatórios de Encomendas", icon: BarChart3 },
       ];
 
+  const signOut = () => void supabase.auth.signOut().then(() => window.location.assign("/auth"));
+  const navigatePage = (target: Page) => {
+    setPage(target);
+    setBrandMenu(null);
+    if (window.innerWidth < 768) setSidebarOpen(false);
+  };
+  const areaNames = [...new Set(zones.map((zone) => zone.area))];
+  const currentArea = areaNames.includes(selectedArea)
+    ? selectedArea
+    : (areaNames[0] ?? "Sem zona atribuída");
+  const pendingVisits = routeVisits.filter(
+    (visit) => visit.status === "planned" || visit.status === "in_progress",
+  );
+
   if (loading)
     return (
-      <main className="grid min-h-screen place-items-center bg-[#eaf8f2] text-[#003d2b]">
+      <main className="grid min-h-screen place-items-center bg-app-shell text-app-text">
         {t("A carregar NESPECTION…")}
       </main>
     );
 
   return (
-    <main className="min-h-screen bg-[#eaf8f2] text-[#003d2b]">
+    <main className="nespection-workspace min-h-screen bg-app-shell text-app-text">
       <div className="min-h-screen">
         <div className="flex min-h-screen">
-          <aside className="sticky top-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-[#062b3f] text-white shadow-xl">
-            <div className="flex h-16 items-center border-b border-white/10 px-4">
-              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500 text-lg font-black text-white">
-                ✓
+          {sidebarOpen && (
+            <button
+              aria-label="Fechar menu"
+              className="fixed inset-0 z-30 bg-foreground/30 md:hidden"
+              onClick={() => setSidebarOpen(false)}
+            />
+          )}
+          <aside
+            className={`${sidebarOpen ? "flex" : "hidden"} fixed top-0 z-40 h-dvh w-[220px] shrink-0 flex-col bg-app-nav text-app-nav-foreground md:sticky`}
+          >
+            <div className="flex h-[72px] shrink-0 items-center gap-2.5 px-5">
+              <div className="grid size-8 shrink-0 place-items-center rounded-md bg-linear-to-b from-app-lime to-app-accent shadow-sm">
+                <Check className="size-6" strokeWidth={3} />
               </div>
-              <span className="ml-2 truncate text-base font-extrabold tracking-tight">
-                NESPECTION
-              </span>
+              <span className="text-base font-extrabold tracking-tight">NESPECTION</span>
             </div>
-            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+            <nav aria-label="Menu principal" className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
               {nav.map((item) => {
                 const Icon = item.icon;
                 if (item.id === "catalog")
                   return (
-                    <div key="catalog">
-                      <div
-                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${["products", "brands", "categories"].includes(page) ? "bg-emerald-700/70 text-white" : "text-slate-200"}`}
+                    <div key={item.id}>
+                      <button
+                        onClick={() => setCatalogExpanded((value) => !value)}
+                        aria-expanded={catalogExpanded}
+                        className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[13px] font-medium ${["products", "brands", "categories"].includes(page) ? "bg-app-accent/20" : "hover:bg-app-nav-hover"}`}
                       >
-                        <Icon className="size-5 shrink-0" />
-                        <span className="min-w-0 flex-1 text-left">Catálogo</span>
-                        <ChevronRight className="size-4 rotate-90" />
-                      </div>
-                      <div className="ml-4 mt-1 space-y-1 border-l border-white/15 pl-3">
-                        {[
-                          { id: "products" as Page, label: "Produtos", icon: Package },
-                          { id: "brands" as Page, label: "Marcas", icon: Building2 },
-                          { id: "categories" as Page, label: "Categorias", icon: ClipboardList },
-                        ].map((child) => {
-                          const ChildIcon = child.icon;
-                          return (
+                        <Icon className="size-[18px] shrink-0" />
+                        <span className="flex-1">{t("Catálogo")}</span>
+                        <ChevronDown
+                          className={`size-3.5 ${catalogExpanded ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {catalogExpanded && (
+                        <div className="space-y-1 py-1">
+                          {[
+                            { id: "products" as Page, label: "Produtos" },
+                            { id: "brands" as Page, label: "Marcas" },
+                            { id: "categories" as Page, label: "Categorias" },
+                          ].map((child) => (
                             <button
                               key={child.id}
-                              onClick={() => setPage(child.id)}
-                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium ${page === child.id ? "bg-emerald-600 text-white" : "text-slate-300 hover:bg-white/10"}`}
+                              onClick={() => navigatePage(child.id)}
+                              className={`min-h-10 w-full rounded-md pl-12 pr-3 text-left text-[13px] ${page === child.id ? "bg-app-accent/30 font-semibold" : "hover:bg-app-nav-hover"}`}
                             >
-                              <ChildIcon className="size-4 shrink-0" />
-                              <span>{child.label}</span>
+                              {t(child.label)}
                             </button>
-                          );
-                        })}
-                      </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 return (
                   <button
                     key={item.id}
-                    onClick={() => setPage(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${page === item.id ? "bg-emerald-600 text-white shadow-sm" : "text-slate-200 hover:bg-white/10"}`}
+                    onClick={() => navigatePage(item.id)}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] font-medium transition ${page === item.id || (page === "client" && item.id === "companies") ? "bg-linear-to-r from-app-accent to-success text-app-active-foreground" : "hover:bg-app-nav-hover"}`}
                   >
-                    <Icon className="size-5 shrink-0" />
-                    <span className="min-w-0 truncate">{t(item.label)}</span>
+                    <Icon className="size-[18px] shrink-0" />
+                    <span className="min-w-0 leading-4">{t(item.label)}</span>
                   </button>
                 );
               })}
             </nav>
-            <div className="border-t border-white/10 p-3">
-              <div className="flex items-center gap-2 rounded-xl bg-white/5 p-2">
-                <UserRound className="size-5 shrink-0" />
-                <span className="truncate text-sm font-medium">{username}</span>
-              </div>
-            </div>
+            <button
+              onClick={() => setProfileOpen((value) => !value)}
+              className="flex h-[62px] shrink-0 items-center gap-3 border-t border-app-nav-foreground/10 px-5 text-left"
+            >
+              <span className="grid size-7 place-items-center rounded-full bg-app-nav-foreground text-app-nav">
+                <UserRound className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold">{username}</span>
+              <ChevronDown className="size-3.5" />
+            </button>
           </aside>
           <div className="min-w-0 flex-1">
-            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-6">
-              <div className="flex items-center gap-3">
-                <h1 className="text-sm font-bold text-slate-800 sm:text-base">
-                  {page === "products"
-                    ? "Produtos"
-                    : page === "brands"
-                      ? "Marcas"
-                      : page === "categories"
-                        ? "Categorias"
-                        : t(nav.find((item) => item.id === page)?.label ?? "Dashboard")}
-                </h1>
-              </div>
-              <div className="flex items-center gap-2">
-                <label
-                  className="inline-flex items-center gap-1 rounded-lg border bg-white px-2 py-2 text-slate-700"
-                  title="Language"
-                >
-                  <Languages className="size-4" />
-                  <select
-                    aria-label="Language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as "pt" | "en")}
-                    className="bg-transparent text-sm font-semibold outline-none"
-                  >
-                    <option value="pt">PT</option>
-                    <option value="en">EN</option>
-                  </select>
-                </label>
+            <header className="sticky top-0 z-30 flex h-[54px] items-center justify-between border-b border-app-border bg-card/95 px-6 backdrop-blur">
+              <button
+                aria-label="Alternar menu"
+                onClick={() => setSidebarOpen((value) => !value)}
+                className="grid size-8 place-items-center rounded-md text-app-text hover:bg-muted"
+              >
+                <Menu className="size-[18px]" />
+              </button>
+              <div className="relative flex items-center gap-5">
                 <button
-                  onClick={() =>
-                    void supabase.auth.signOut().then(() => window.location.assign("/auth"))
-                  }
-                  className="rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  aria-label="Notificações"
+                  aria-expanded={notificationsOpen}
+                  onClick={() => {
+                    setNotificationsOpen((value) => !value);
+                    setProfileOpen(false);
+                  }}
+                  className="grid size-7 place-items-center text-app-text"
                 >
-                  {t("Sair")}
+                  <Bell className="size-[17px]" />
                 </button>
+                <button
+                  onClick={() => {
+                    setProfileOpen((value) => !value);
+                    setNotificationsOpen(false);
+                  }}
+                  aria-label="Menu da conta"
+                  aria-expanded={profileOpen}
+                  className="flex items-center gap-2 text-xs font-semibold"
+                >
+                  <span className="grid size-6 place-items-center rounded-full bg-app-text text-card">
+                    <UserRound className="size-4" />
+                  </span>
+                  <span className="max-w-32 truncate">{username}</span>
+                  <ChevronDown className="size-3.5" />
+                </button>
+                {profileOpen && (
+                  <div className="app-card absolute right-0 top-10 z-50 w-56 p-3">
+                    <p className="mb-3 truncate text-sm font-semibold">{username}</p>
+                    <label className="flex items-center justify-between text-xs text-app-muted">
+                      Idioma
+                      <select
+                        aria-label="Language"
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value as "pt" | "en")}
+                        className="rounded border border-app-border bg-card p-1"
+                      >
+                        <option value="pt">Português</option>
+                        <option value="en">English</option>
+                      </select>
+                    </label>
+                    <button
+                      onClick={signOut}
+                      className="mt-3 flex w-full items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-muted"
+                    >
+                      <LogOut className="size-4" />
+                      {t("Sair")}
+                    </button>
+                  </div>
+                )}
+                {notificationsOpen && (
+                  <div className="app-card absolute right-0 top-10 z-50 w-72 p-4">
+                    <h3 className="font-semibold">Visitas pendentes</h3>
+                    <p className="mt-2 text-sm text-app-muted">
+                      {pendingVisits.length
+                        ? `${pendingVisits.length} visitas por concluir.`
+                        : "Não existem visitas pendentes."}
+                    </p>
+                    <button
+                      onClick={() => {
+                        navigatePage("routes");
+                        setNotificationsOpen(false);
+                      }}
+                      className="mt-3 text-sm font-semibold text-app-blue"
+                    >
+                      Ver rotas →
+                    </button>
+                  </div>
+                )}
               </div>
             </header>
-            <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
+            <div className="mx-auto max-w-[1600px] px-5 py-5 sm:px-7">
               <section className="min-w-0">
                 {page === "home" && (
                   <div className="space-y-3 sm:space-y-6">
@@ -1191,7 +1279,7 @@ function Workspace() {
                       <h2 className="text-lg font-bold sm:text-2xl">
                         {t("Bem-vindo ao NESPECTION")}, {username} 👋
                       </h2>
-                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                      <p className="mt-1 text-xs text-app-muted sm:text-sm">
                         {t("Controle encomendas, rotas, produtos e empresas num único lugar.")}
                       </p>
                     </div>
@@ -1204,9 +1292,9 @@ function Workspace() {
                       ].map((metric) => (
                         <div
                           key={metric.label}
-                          className="flex aspect-[1.65/1] flex-col justify-center rounded-xl border bg-white px-3 py-2 shadow-sm sm:aspect-auto sm:rounded-2xl sm:p-5"
+                          className="flex aspect-[1.65/1] flex-col justify-center rounded-xl border bg-card px-3 py-2 shadow-sm sm:aspect-auto sm:rounded-2xl sm:p-5"
                         >
-                          <p className="text-[11px] leading-tight text-slate-500 sm:text-sm">
+                          <p className="text-[11px] leading-tight text-app-muted sm:text-sm">
                             {metric.label}
                           </p>
                           <p className="mt-1 text-xl font-bold tabular-nums sm:mt-2 sm:text-3xl">
@@ -1230,13 +1318,13 @@ function Workspace() {
                                 onClick={() =>
                                   setPage(item.id === "catalog" ? "products" : item.id)
                                 }
-                                className="flex min-h-16 items-center gap-4 rounded-2xl border bg-white px-4 py-4 text-left shadow-sm transition hover:border-emerald-500 sm:min-h-20 sm:gap-5 sm:px-5 sm:py-5 lg:min-h-14 lg:gap-3 lg:px-4 lg:py-3"
+                                className="flex min-h-16 items-center gap-4 rounded-2xl border bg-card px-4 py-4 text-left shadow-sm transition hover:border-app-accent sm:min-h-20 sm:gap-5 sm:px-5 sm:py-5 lg:min-h-14 lg:gap-3 lg:px-4 lg:py-3"
                               >
-                                <Icon className="size-7 shrink-0 text-emerald-700 sm:size-9 lg:size-6" />
+                                <Icon className="size-7 shrink-0 text-success sm:size-9 lg:size-6" />
                                 <span className="min-w-0 flex-1 text-base font-semibold leading-tight sm:text-lg lg:text-sm">
                                   {t(item.label)}
                                 </span>
-                                <ChevronRight className="size-5 shrink-0 text-slate-400 sm:size-6 lg:size-5" />
+                                <ChevronRight className="size-5 shrink-0 text-app-muted sm:size-6 lg:size-5" />
                               </button>
                             );
                           })}
@@ -1296,9 +1384,11 @@ function Workspace() {
                     const ProgressRing = ({ value }: { value: number }) => (
                       <div
                         className="mx-auto grid size-[88px] place-items-center rounded-full"
-                        style={{ background: `conic-gradient(#16a34a ${value}%, #e2e8f0 0)` }}
+                        style={{
+                          background: `conic-gradient(var(--app-accent) ${value}%, var(--app-border) 0)`,
+                        }}
                       >
-                        <div className="grid size-[68px] place-items-center rounded-full bg-white text-xl font-extrabold text-slate-800">
+                        <div className="grid size-[68px] place-items-center rounded-full bg-card text-xl font-extrabold text-app-text">
                           {value}%
                         </div>
                       </div>
@@ -1306,77 +1396,77 @@ function Workspace() {
                     return (
                       <div className="space-y-4">
                         <div>
-                          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                          <h2 className="text-2xl font-extrabold tracking-tight text-app-text">
                             Dashboard
                           </h2>
-                          <p className="text-sm text-slate-500">Visão geral da sua operação</p>
+                          <p className="text-sm text-app-muted">Visão geral da sua operação</p>
                         </div>
                         <div className="grid gap-3 md:grid-cols-3">
-                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4 shadow-sm">
-                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-600">
+                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-app-blue/10 bg-linear-to-br from-app-blue/5 to-card p-4 shadow-sm">
+                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-app-blue/10 text-app-blue">
                               <ShoppingCart className="size-6" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-slate-600">
+                              <p className="text-xs font-semibold text-app-muted">
                                 Total de Encomendas
                               </p>
-                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-slate-900">
+                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-app-text">
                                 {orders.length}
                               </p>
-                              <p className="mt-2 text-[10px] text-slate-500">
+                              <p className="mt-2 text-[10px] text-app-muted">
                                 Últimas 10 encomendas
                               </p>
                             </div>
                           </div>
-                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
-                              <RouteIcon className="size-6" />
+                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-app-border bg-card p-4 shadow-sm">
+                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-app-accent/10 text-success">
+                              <MapPin className="size-6" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-slate-600">Rotas</p>
-                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-slate-900">
+                              <p className="text-xs font-semibold text-app-muted">Rotas</p>
+                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-app-text">
                                 {routePercent}%
                               </p>
-                              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-green-600 to-emerald-400"
+                                  className="h-full rounded-full bg-linear-to-r from-success to-app-accent"
                                   style={{ width: `${routePercent}%` }}
                                 />
                               </div>
                             </div>
                           </div>
-                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-green-100 text-green-600">
+                          <div className="flex min-h-[104px] items-center gap-3 rounded-xl border border-app-border bg-card p-4 shadow-sm">
+                            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-app-accent/15 text-success">
                               <ClipboardList className="size-6" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-slate-600">Visitas</p>
-                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-slate-900">
+                              <p className="text-xs font-semibold text-app-muted">Visitas</p>
+                              <p className="mt-0.5 text-3xl font-extrabold leading-none text-app-text">
                                 {visitPercent}%
                               </p>
-                              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-lime-600 to-green-500"
+                                  className="h-full rounded-full bg-linear-to-r from-app-lime to-app-accent"
                                   style={{ width: `${visitPercent}%` }}
                                 />
                               </div>
                             </div>
                           </div>
                         </div>
-                        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(230px,0.8fr)]">
-                          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                              <h3 className="text-sm font-extrabold text-slate-900">
+                        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2.1fr)_minmax(210px,1fr)]">
+                          <section className="overflow-hidden rounded-xl border border-app-border bg-card shadow-sm">
+                            <div className="flex items-center justify-between border-b border-app-border px-4 py-3">
+                              <h3 className="text-sm font-extrabold text-app-text">
                                 Últimas Encomendas
                               </h3>
                               <button
                                 onClick={() => setPage("history")}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-app-blue hover:text-app-blue"
                               >
                                 Ver todas <ChevronRight className="size-3.5" />
                               </button>
                             </div>
-                            <div className="divide-y divide-slate-100 px-3">
+                            <div className="divide-y divide-app-border px-3">
                               {recentOrders.map((order, index) => {
                                 const client = companies.find(
                                   (company) => company.id === order.company_id,
@@ -1388,23 +1478,23 @@ function Workspace() {
                                     className="flex min-w-0 items-center gap-2.5 py-2.5"
                                   >
                                     <div
-                                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${complete ? "bg-sky-50 text-sky-600" : "bg-orange-50 text-orange-500"}`}
+                                      className={`grid size-8 shrink-0 place-items-center rounded-lg ${complete ? "bg-app-blue/5 text-app-blue" : "bg-app-orange/10 text-app-orange"}`}
                                     >
                                       <ShoppingCart className="size-4" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                      <p className="truncate text-xs font-bold text-slate-800">
+                                      <p className="truncate text-xs font-bold text-app-text">
                                         #ENQ-{String(orders.length - index).padStart(5, "0")}
                                       </p>
-                                      <p className="truncate text-[10px] text-slate-500">
+                                      <p className="truncate text-[10px] text-app-muted">
                                         Cliente: {client?.short_name || client?.name || "Cliente"}
                                       </p>
                                     </div>
-                                    <span className="hidden shrink-0 text-[10px] text-slate-400 sm:block">
+                                    <span className="hidden shrink-0 text-[10px] text-app-muted sm:block">
                                       {formatOrderTime(order.created_at)}
                                     </span>
                                     <span
-                                      className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold ${complete ? "bg-green-100 text-green-700" : order.status === "pending" ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-600"}`}
+                                      className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold ${complete ? "bg-app-accent/15 text-success" : order.status === "pending" ? "bg-app-orange/15 text-warning-foreground" : "bg-muted text-app-muted"}`}
                                     >
                                       {statusLabel(order.status)}
                                     </span>
@@ -1417,29 +1507,29 @@ function Workspace() {
                             </div>
                           </section>
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                            <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                              <h3 className="text-xs font-extrabold text-slate-900">
+                            <section className="rounded-xl border border-app-border bg-card p-3 shadow-sm">
+                              <h3 className="text-xs font-extrabold text-app-text">
                                 Progresso das Rotas
                               </h3>
                               <div className="mt-3">
                                 <ProgressRing value={routePercent} />
                               </div>
-                              <p className="mt-2 text-center text-xs font-bold text-slate-800">
+                              <p className="mt-2 text-center text-xs font-bold text-app-text">
                                 {completedRoutes} de {routes.length} rotas
                               </p>
-                              <p className="text-center text-[10px] text-slate-500">concluídas</p>
+                              <p className="text-center text-[10px] text-app-muted">concluídas</p>
                             </section>
-                            <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                              <h3 className="text-xs font-extrabold text-slate-900">
+                            <section className="rounded-xl border border-app-border bg-card p-3 shadow-sm">
+                              <h3 className="text-xs font-extrabold text-app-text">
                                 Progresso das Visitas
                               </h3>
                               <div className="mt-3">
                                 <ProgressRing value={visitPercent} />
                               </div>
-                              <p className="mt-2 text-center text-xs font-bold text-slate-800">
+                              <p className="mt-2 text-center text-xs font-bold text-app-text">
                                 {completedVisits} de {routeVisits.length} visitas
                               </p>
-                              <p className="text-center text-[10px] text-slate-500">concluídas</p>
+                              <p className="text-center text-[10px] text-app-muted">concluídas</p>
                             </section>
                           </div>
                         </div>
@@ -1451,30 +1541,28 @@ function Workspace() {
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <h2 className="text-2xl font-bold">{t("Encomendas")}</h2>
-                        <p className="text-sm text-slate-500">
-                          {t("Escolha os produtos e adicione-os ao carrinho para finalizar.")}
-                        </p>
+                        <h2 className="text-2xl font-bold">{t("Catálogo")}</h2>
+                        <p className="text-sm text-app-muted">Explore nosso catálogo de produtos</p>
                       </div>
                       <button
                         onClick={() => setCartOpen(true)}
                         aria-label={`Abrir carrinho, ${cart.reduce((sum, item) => sum + item.quantity, 0)} unidades`}
                         title="Abrir carrinho"
-                        className="relative grid size-12 place-items-center rounded-xl bg-emerald-700 text-white shadow-sm transition hover:bg-emerald-800"
+                        className="relative grid size-12 place-items-center rounded-xl bg-app-accent text-primary-foreground shadow-sm transition hover:bg-app-accent-hover"
                       >
                         <ShoppingCart className="h-6 w-6" aria-hidden="true" />
-                        <span className="absolute -right-2 -top-2 grid min-h-6 min-w-6 place-items-center rounded-full border-2 border-white bg-white px-1 text-xs font-bold text-emerald-800">
+                        <span className="absolute -right-2 -top-2 grid min-h-6 min-w-6 place-items-center rounded-full border-2 border-card bg-card px-1 text-xs font-bold text-success">
                           {cart.reduce((sum, item) => sum + item.quantity, 0)}
                         </span>
                       </button>
                     </div>
-                    <div className="rounded-2xl border bg-white p-3 shadow-sm">
+                    <div className="space-y-3">
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-app-muted">
                           ⌕
                         </span>
                         <input
-                          className="w-full rounded-xl border-0 bg-slate-50 py-3 pl-11 pr-4 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-600"
+                          className="w-full rounded-xl border-0 bg-app-shell py-3 pl-11 pr-4 outline-none ring-1 ring-app-border focus:ring-2 focus:ring-app-accent"
                           placeholder={t("Pesquisar produto (nome, código ou referência)")}
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
@@ -1483,7 +1571,7 @@ function Workspace() {
                       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                         <button
                           onClick={() => setBrandFilter("all")}
-                          className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${brandFilter === "all" ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                          className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${brandFilter === "all" ? "bg-app-accent text-primary-foreground" : "bg-muted text-app-text hover:bg-muted"}`}
                         >
                           {t("Todos")}
                         </button>
@@ -1497,7 +1585,7 @@ function Workspace() {
                             <button
                               key={brand.id}
                               onClick={() => setBrandFilter(brand.id)}
-                              className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${brandFilter === brand.id ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                              className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${brandFilter === brand.id ? "bg-app-accent text-primary-foreground" : "bg-muted text-app-text hover:bg-muted"}`}
                             >
                               {brand.name}
                             </button>
@@ -1505,26 +1593,26 @@ function Workspace() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-sm text-slate-500">
-                        <strong className="text-slate-800">{filteredProducts.length}</strong>
+                      <p className="text-xs text-app-muted">
+                        <strong className="text-app-text">{filteredProducts.length}</strong>
                         {t("produtos")}
                       </p>
                       <div className="flex items-center gap-2">
-                        <label className="text-sm text-slate-500">{t("Ordenar por:")}</label>
+                        <label className="text-sm text-app-muted">{t("Ordenar por:")}</label>
                         <select
-                          className="rounded-lg border bg-white px-3 py-2 text-sm"
+                          className="rounded-lg border bg-card px-3 py-2 text-sm"
                           value={productSort}
                           onChange={(e) => setProductSort(e.target.value)}
                         >
                           <option value="name">{t("Nome")}</option>
                           <option value="code">{t("Código")}</option>
                         </select>
-                        <div className="flex rounded-lg border bg-white p-1">
+                        <div className="flex rounded-lg border bg-card p-1">
                           <button
                             aria-label={t("Vista em grelha")}
                             title={t("Grelha")}
                             onClick={() => setCatalogView("grid")}
-                            className={`rounded-md px-3 py-1.5 ${catalogView === "grid" ? "bg-emerald-100 text-emerald-800" : "text-slate-500"}`}
+                            className={`rounded-md px-3 py-1.5 ${catalogView === "grid" ? "bg-app-accent/15 text-success" : "text-app-muted"}`}
                           >
                             ▦
                           </button>
@@ -1532,7 +1620,7 @@ function Workspace() {
                             aria-label={t("Vista em lista")}
                             title={t("Lista")}
                             onClick={() => setCatalogView("list")}
-                            className={`rounded-md px-3 py-1.5 ${catalogView === "list" ? "bg-emerald-100 text-emerald-800" : "text-slate-500"}`}
+                            className={`rounded-md px-3 py-1.5 ${catalogView === "list" ? "bg-app-accent/15 text-success" : "text-app-muted"}`}
                           >
                             ☰
                           </button>
@@ -1605,7 +1693,7 @@ function Workspace() {
                                     "Sem marca"}{" "}
                                   · {product.unit}
                                 </p>
-                                <p className="text-xs font-bold text-emerald-700">
+                                <p className="text-xs font-bold text-success">
                                   {Number(product.price ?? 0).toLocaleString("pt-MZ", {
                                     style: "currency",
                                     currency: "MZN",
@@ -1667,22 +1755,22 @@ function Workspace() {
                     )}
                     {cartOpen && (
                       <div
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 sm:p-6"
+                        className="fixed inset-0 z-50 flex justify-end bg-foreground/45"
                         onClick={() => setCartOpen(false)}
                       >
                         <section
                           role="dialog"
                           aria-modal="true"
                           aria-labelledby="cart-title"
-                          className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+                          className="h-dvh w-full max-w-[370px] overflow-y-auto bg-card p-5 shadow-2xl"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center justify-between gap-3 border-b pb-4">
                             <div>
                               <h3 id="cart-title" className="text-xl font-bold">
-                                {t("O seu carrinho")}
+                                Seu Carrinho
                               </h3>
-                              <p className="text-sm text-slate-500">
+                              <p className="text-sm text-app-muted">
                                 {cart.length} produtos ·{" "}
                                 {cart.reduce((sum, item) => sum + item.quantity, 0)} unidades
                               </p>
@@ -1690,7 +1778,7 @@ function Workspace() {
                             <button
                               aria-label={t("Fechar carrinho")}
                               onClick={() => setCartOpen(false)}
-                              className="grid size-9 place-items-center rounded-full bg-slate-100 text-xl"
+                              className="grid size-9 place-items-center rounded-full bg-muted text-xl"
                             >
                               ×
                             </button>
@@ -1714,8 +1802,11 @@ function Workspace() {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-semibold">{product.name}</p>
-                                  <p className="text-xs text-slate-500">
-                                    {product.code} · {product.unit}
+                                  <p className="text-xs text-app-muted">
+                                    {Number(product.price ?? 0).toLocaleString("pt-MZ", {
+                                      minimumFractionDigits: 2,
+                                    })}{" "}
+                                    MT
                                   </p>
                                   <div className="mt-2 flex items-center gap-2">
                                     <button
@@ -1757,7 +1848,7 @@ function Workspace() {
                                   onClick={() =>
                                     setCart((c) => c.filter((i) => i.product.id !== product.id))
                                   }
-                                  className="text-xs font-semibold text-red-600"
+                                  className="text-xs font-semibold text-destructive"
                                 >
                                   {t("Remover")}
                                 </button>
@@ -1765,16 +1856,32 @@ function Workspace() {
                             ))}
                           </div>
                           {!cart.length && (
-                            <p className="py-8 text-center text-sm text-slate-500">
+                            <p className="py-8 text-center text-sm text-app-muted">
                               {t(
                                 "O carrinho está vazio. Adicione produtos ao catálogo para continuar.",
                               )}
                             </p>
                           )}
+                          <div className="mt-4 flex justify-between border-t border-app-border pt-4 text-sm font-bold">
+                            <span>Total</span>
+                            <span>
+                              {cart
+                                .reduce(
+                                  (total, item) =>
+                                    total + Number(item.product.price ?? 0) * item.quantity,
+                                  0,
+                                )
+                                .toLocaleString("pt-MZ", {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}{" "}
+                              MT
+                            </span>
+                          </div>
                           <label className="mt-4 block text-sm font-semibold">
-                            {t("Empresa")}
+                            Cliente
                             <select
-                              className="mt-2 w-full rounded-xl border bg-white px-3 py-3 font-normal"
+                              className="mt-2 w-full rounded-xl border bg-card px-3 py-3 font-normal"
                               value={companyId}
                               onChange={(e) => setCompanyId(e.target.value)}
                             >
@@ -1786,7 +1893,7 @@ function Workspace() {
                               ))}
                             </select>
                           </label>
-                          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                          <div className="mt-5 flex flex-col gap-2">
                             <button
                               onClick={() => setCartOpen(false)}
                               className="rounded-xl border px-4 py-3 text-sm font-semibold"
@@ -1796,9 +1903,9 @@ function Workspace() {
                             <button
                               disabled={busy || !cart.length}
                               onClick={() => void finalizeOrder()}
-                              className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                              className="rounded-xl bg-app-accent px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                             >
-                              {busy ? "A guardar…" : "Confirmar e finalizar encomenda"}
+                              {busy ? "A guardar…" : "Finalizar Encomenda"}
                             </button>
                           </div>
                         </section>
@@ -1809,15 +1916,76 @@ function Workspace() {
 
                 {page === "routes" && (
                   <div className="space-y-5">
-                    <div>
-                      <h2 className="text-2xl font-bold">{t("Rotas por dia")}</h2>
-                      <p className="text-sm text-slate-500">
-                        {t(
-                          "As empresas são atribuídas pelo administrador. O utilizador acompanha e actualiza as visitas.",
-                        )}
-                      </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-2xl font-bold">Rotas e Zonas</h2>
+                        <p className="text-sm text-app-muted">Organize as rotas por zonas</p>
+                      </div>
+                      {isAdmin && (
+                        <button
+                          onClick={() => setShowRouteForm((value) => !value)}
+                          className="app-button"
+                        >
+                          <Plus className="size-4" />
+                          Criar Rota
+                        </button>
+                      )}
                     </div>
-                    <div className="rounded-2xl border bg-white p-4">
+                    <div className="grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
+                      <section className="app-card overflow-hidden">
+                        <h3 className="border-b border-app-border px-4 py-3 text-sm font-bold">
+                          Zonas
+                        </h3>
+                        <div className="space-y-1 p-2">
+                          {[...areaNames, "Sem zona atribuída"].map((area) => (
+                            <button
+                              key={area}
+                              onClick={() => setSelectedArea(area)}
+                              className={`flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm ${currentArea === area || selectedArea === area ? "bg-app-accent/12 font-semibold text-success" : "hover:bg-muted"}`}
+                            >
+                              <span
+                                className={`h-4 w-1 rounded-full ${currentArea === area || selectedArea === area ? "bg-app-accent" : "bg-app-border"}`}
+                              />
+                              {area}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                      <section className="app-card overflow-hidden">
+                        <h3 className="border-b border-app-border px-4 py-3 font-bold">
+                          Zona: {selectedArea || currentArea}
+                        </h3>
+                        <div className="space-y-4 p-4">
+                          {((selectedArea || currentArea) === "Sem zona atribuída"
+                            ? [{ id: "", name: "Clientes sem zona" }]
+                            : zones.filter((zone) => zone.area === (selectedArea || currentArea))
+                          ).map((zone) => (
+                            <div key={zone.id}>
+                              <h4 className="mb-2 text-sm font-bold">{zone.name}</h4>
+                              <div className="space-y-2">
+                                {activeCompanies
+                                  .filter((company) =>
+                                    zone.id ? company.zone_id === zone.id : !company.zone_id,
+                                  )
+                                  .map((company) => (
+                                    <div
+                                      key={company.id}
+                                      className="flex items-center gap-3 text-sm"
+                                    >
+                                      <CheckCircle2 className="size-4 shrink-0 text-app-accent" />
+                                      <span>{company.short_name || company.name}</span>
+                                    </div>
+                                  ))}
+                              </div>
+                            </div>
+                          ))}
+                          {!activeCompanies.length && (
+                            <p className="text-sm text-app-muted">Ainda não existem clientes.</p>
+                          )}
+                        </div>
+                      </section>
+                    </div>
+                    <div className="rounded-2xl border bg-card p-4">
                       <label className="text-sm font-semibold">
                         {t("Data da rota")}
                         <input
@@ -1828,8 +1996,8 @@ function Workspace() {
                         />
                       </label>
                     </div>
-                    {isAdmin && (
-                      <div className="rounded-2xl border bg-white p-5">
+                    {isAdmin && showRouteForm && (
+                      <div className="rounded-2xl border bg-card p-5">
                         <h3 className="font-bold">{t("Atribuir rota diária")}</h3>
                         <div className="mt-3 grid gap-3 md:grid-cols-2">
                           <select
@@ -1846,7 +2014,7 @@ function Workspace() {
                                 </option>
                               ))}
                           </select>
-                          <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-600">
+                          <p className="rounded-xl bg-app-shell px-3 py-3 text-sm text-app-muted">
                             {t("Seleccione as empresas pela ordem em que devem ser visitadas.")}
                           </p>
                         </div>
@@ -1862,7 +2030,7 @@ function Workspace() {
                                   .map((company) => (
                                     <label
                                       key={company.id}
-                                      className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"
+                                      className="flex items-center gap-2 rounded-lg bg-app-shell p-3 text-sm"
                                     >
                                       <input
                                         type="checkbox"
@@ -1890,7 +2058,7 @@ function Workspace() {
                                   .map((company) => (
                                     <label
                                       key={company.id}
-                                      className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"
+                                      className="flex items-center gap-2 rounded-lg bg-app-shell p-3 text-sm"
                                     >
                                       <input
                                         type="checkbox"
@@ -1913,7 +2081,7 @@ function Workspace() {
                         <button
                           disabled={busy}
                           onClick={() => void createRoute()}
-                          className="mt-4 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white"
+                          className="mt-4 rounded-xl bg-app-accent px-4 py-3 text-sm font-semibold text-primary-foreground"
                         >
                           {t("Guardar rota")}
                         </button>
@@ -1925,10 +2093,10 @@ function Workspace() {
                           r.route_date === routeDate && (isAdmin || r.assigned_user_id === userId),
                       )
                       .map((route) => (
-                        <div key={route.id} className="rounded-2xl border bg-white p-5">
+                        <div key={route.id} className="rounded-2xl border bg-card p-5">
                           <div className="flex flex-wrap justify-between gap-2">
                             <h3 className="font-bold">Rota de {route.route_date}</h3>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-app-muted">
                               Responsável:{" "}
                               {users.find((u) => u.id === route.assigned_user_id)?.username ??
                                 (route.assigned_user_id === userId
@@ -1946,12 +2114,12 @@ function Workspace() {
                                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
                                 >
                                   <div>
-                                    <p className="text-xs text-slate-400">Paragem {index + 1}</p>
+                                    <p className="text-xs text-app-muted">Paragem {index + 1}</p>
                                     <p className="font-semibold">
                                       {companies.find((c) => c.id === visit.company_id)?.name ??
                                         "Empresa"}
                                     </p>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-app-muted">
                                       {t(routeStatus(visit.status))} ·{" "}
                                       {zones.find(
                                         (zone) =>
@@ -1983,13 +2151,13 @@ function Workspace() {
                                   {!isAdmin &&
                                     route.assigned_user_id === userId &&
                                     (visit.status === "completed" ? (
-                                      <span className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
+                                      <span className="rounded-lg bg-app-accent/10 px-3 py-2 text-sm font-semibold text-success">
                                         {t("✓ Concluída")}
                                       </span>
                                     ) : (
                                       <button
                                         onClick={() => void updateRouteVisit(visit, "completed")}
-                                        className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                                        className="rounded-lg bg-app-accent px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-app-accent-hover"
                                       >
                                         {t("Confirmar conclusão")}
                                       </button>
@@ -2010,10 +2178,8 @@ function Workspace() {
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h2 className="text-2xl font-bold">Produtos</h2>
-                        <p className="text-sm text-slate-500">
-                          Consulte todos os produtos do catálogo.
-                        </p>
+                        <h2 className="text-2xl font-bold">Catálogo</h2>
+                        <p className="text-sm text-app-muted">Explore nosso catálogo de produtos</p>
                       </div>
                       <button
                         onClick={() => {
@@ -2023,14 +2189,14 @@ function Workspace() {
                             setShowProductForm(true);
                           }
                         }}
-                        className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
+                        className="rounded-xl bg-app-accent px-4 py-2.5 text-sm font-semibold text-primary-foreground"
                       >
-                        + Adicionar novo produto
+                        + Criar Produto
                       </button>
                     </div>
                     {showProductForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-3"
+                        className="fixed inset-0 z-[90] grid place-items-center bg-foreground/50 p-3"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) {
                             setShowProductForm(false);
@@ -2041,7 +2207,7 @@ function Workspace() {
                         <form
                           ref={productFormRef}
                           onSubmit={addProduct}
-                          className="w-full max-w-4xl rounded-2xl border bg-white p-4 shadow-2xl"
+                          className="w-full max-w-4xl rounded-2xl border bg-card p-4 shadow-2xl"
                         >
                           <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2053,7 +2219,7 @@ function Workspace() {
                                 setShowProductForm(false);
                                 cancelProductEdit();
                               }}
-                              className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+                              className="rounded-lg px-2 py-1 text-app-muted hover:bg-muted"
                             >
                               ✕
                             </button>
@@ -2079,7 +2245,7 @@ function Workspace() {
                             />
                             <select
                               required
-                              className="min-w-0 rounded-lg border bg-white px-3 py-2 text-sm"
+                              className="min-w-0 rounded-lg border bg-card px-3 py-2 text-sm"
                               value={productForm.category_id}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, category_id: e.target.value }))
@@ -2096,7 +2262,7 @@ function Workspace() {
                             </select>
                             <select
                               required
-                              className="min-w-0 rounded-lg border bg-white px-3 py-2 text-sm"
+                              className="min-w-0 rounded-lg border bg-card px-3 py-2 text-sm"
                               value={productForm.brand_id}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, brand_id: e.target.value }))
@@ -2140,16 +2306,16 @@ function Workspace() {
                             />
                             <div className="flex min-w-0 items-center gap-3 rounded-lg border border-dashed px-3 py-2 sm:col-span-3">
                               <div className="min-w-0 flex-1">
-                                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                                <label className="mb-1 block text-xs font-semibold text-app-muted">
                                   {t("Fotografia do produto (opcional)")}
                                 </label>
                                 <input
                                   type="file"
                                   accept="image/jpeg,image/png,image/webp,image/gif"
-                                  className="block w-full min-w-0 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-emerald-800"
+                                  className="block w-full min-w-0 text-xs file:mr-2 file:rounded-md file:border-0 file:bg-app-accent/10 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-success"
                                   onChange={(e) => setProductImageFile(e.target.files?.[0] ?? null)}
                                 />
-                                <p className="mt-1 truncate text-[11px] text-slate-500">
+                                <p className="mt-1 truncate text-[11px] text-app-muted">
                                   {productImageFile
                                     ? productImageFile.name
                                     : productForm.image_url
@@ -2161,14 +2327,14 @@ function Workspace() {
                                 <img
                                   src={productImagePreview || productForm.image_url}
                                   alt="Pré-visualização do produto"
-                                  className="h-14 w-14 shrink-0 rounded-md border bg-white object-contain p-1"
+                                  className="h-14 w-14 shrink-0 rounded-md border bg-card object-contain p-1"
                                 />
                               )}
                               {editingProduct && productForm.image_url && !productImageFile && (
                                 <button
                                   type="button"
                                   onClick={() => void removeProductImage()}
-                                  className="shrink-0 rounded-md border border-red-200 px-2 py-1.5 text-xs text-red-600"
+                                  className="shrink-0 rounded-md border border-destructive/20 px-2 py-1.5 text-xs text-destructive"
                                 >
                                   Eliminar
                                 </button>
@@ -2195,106 +2361,150 @@ function Workspace() {
                             >
                               {t("Cancelar")}
                             </button>
-                            <button className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
+                            <button className="rounded-lg bg-app-accent px-4 py-2 text-sm font-semibold text-primary-foreground">
                               {editingProduct ? "Guardar alterações" : "Criar produto"}
                             </button>
                           </div>
                         </form>
                       </div>
                     )}
-                    <div className="rounded-2xl border bg-white p-5">
-                      <h3 className="font-bold">
-                        {t("Catálogo")} ({products.length})
-                      </h3>
-                      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-3 size-4 text-app-muted" />
                         <input
+                          aria-label="Pesquisar produtos"
+                          placeholder="Pesquisar produtos..."
                           value={catalogNameFilter}
                           onChange={(e) => setCatalogNameFilter(e.target.value)}
-                          placeholder={t("Filtrar por nome")}
-                          aria-label={t("Filtrar por nome")}
-                          className="w-full rounded-xl border px-3 py-2"
+                          className="app-input pl-10"
                         />
-                        <input
-                          value={catalogCodeFilter}
-                          onChange={(e) => setCatalogCodeFilter(e.target.value)}
-                          placeholder={t("Filtrar por código")}
-                          aria-label={t("Filtrar por código")}
-                          className="w-full rounded-xl border px-3 py-2"
-                        />
-                        <select
-                          value={catalogBrandFilter}
-                          onChange={(e) => setCatalogBrandFilter(e.target.value)}
-                          aria-label={t("Filtrar por marca")}
-                          className="w-full rounded-xl border bg-white px-3 py-2"
-                        >
-                          <option value="all">{t("Todas as marcas")}</option>
-                          {brands.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.name}
-                            </option>
-                          ))}
-                        </select>
                       </div>
-                      <div className="mt-3 divide-y">
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        <button
+                          onClick={() => setCatalogBrandFilter("all")}
+                          className={`shrink-0 rounded-md border px-3 py-2 text-xs font-medium ${catalogBrandFilter === "all" ? "border-app-accent bg-app-accent text-app-active-foreground" : "border-app-border bg-card"}`}
+                        >
+                          Todos
+                        </button>
+                        {brands.map((brand) => (
+                          <button
+                            key={brand.id}
+                            onClick={() => setCatalogBrandFilter(brand.id)}
+                            className={`shrink-0 rounded-md border px-3 py-2 text-xs font-medium ${catalogBrandFilter === brand.id ? "border-app-accent bg-app-accent text-app-active-foreground" : "border-app-border bg-card"}`}
+                          >
+                            {brand.name}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-app-muted">
+                        <span>
+                          {
+                            products.filter(
+                              (product) =>
+                                product.name
+                                  .toLocaleLowerCase("pt-MZ")
+                                  .includes(catalogNameFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                                product.code
+                                  .toLocaleLowerCase("pt-MZ")
+                                  .includes(catalogCodeFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                                (catalogBrandFilter === "all" ||
+                                  product.brand_id === catalogBrandFilter),
+                            ).length
+                          }{" "}
+                          produtos
+                        </span>
+                        <button
+                          onClick={() => setShowProductManagement((value) => !value)}
+                          className="inline-flex items-center gap-1 text-app-muted"
+                        >
+                          <MoreHorizontal className="size-4" />
+                          Gerir catálogo
+                        </button>
+                      </div>
+                      {showProductManagement && (
+                        <div className="app-card flex flex-wrap gap-3 p-3">
+                          <input
+                            aria-label="Filtrar por código"
+                            placeholder="Filtrar por código"
+                            className="app-input max-w-xs"
+                            value={catalogCodeFilter}
+                            onChange={(e) => setCatalogCodeFilter(e.target.value)}
+                          />
+                          <span className="self-center text-xs text-app-muted">
+                            Use as ações em cada produto para editar, ativar ou remover.
+                          </span>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
                         {products
                           .filter(
-                            (p) =>
-                              p.name
+                            (product) =>
+                              product.name
                                 .toLocaleLowerCase("pt-MZ")
                                 .includes(catalogNameFilter.trim().toLocaleLowerCase("pt-MZ")) &&
-                              p.code
+                              product.code
                                 .toLocaleLowerCase("pt-MZ")
                                 .includes(catalogCodeFilter.trim().toLocaleLowerCase("pt-MZ")) &&
-                              (catalogBrandFilter === "all" || p.brand_id === catalogBrandFilter),
+                              (catalogBrandFilter === "all" ||
+                                product.brand_id === catalogBrandFilter),
                           )
-                          .map((p) => (
-                            <div
-                              key={p.id}
-                              className="flex flex-wrap items-center justify-between gap-3 py-3"
-                            >
-                              <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border bg-slate-50">
-                                  {p.image_url ? (
-                                    <img
-                                      src={p.image_url}
-                                      alt={p.name}
-                                      loading="lazy"
-                                      className="h-full w-full object-contain p-1"
-                                    />
-                                  ) : (
-                                    <Package className="h-6 w-6 text-slate-300" />
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-semibold">{p.name}</p>
-                                  <p className="text-xs text-slate-500">
-                                    {p.code} · {p.unit} ·{" "}
-                                    {brands.find((b) => b.id === p.brand_id)?.name ?? "Sem marca"} ·{" "}
-                                    {t(p.active ? "Activo" : "Inactivo")}
-                                  </p>
-                                </div>
+                          .map((product) => (
+                            <article key={product.id} className="app-card overflow-hidden">
+                              <div className="product-photo flex h-44 items-center justify-center overflow-hidden p-4 sm:h-52">
+                                {product.image_url ? (
+                                  <img
+                                    loading="lazy"
+                                    width={800}
+                                    height={800}
+                                    src={product.image_url}
+                                    alt={product.name}
+                                    className="h-full w-full object-contain"
+                                  />
+                                ) : (
+                                  <Package className="size-10 text-app-border" />
+                                )}
                               </div>
-                              <div className="flex flex-wrap gap-2">
-                                <button
-                                  onClick={() => startProductEdit(p)}
-                                  className="rounded-lg border px-3 py-2 text-sm"
+                              <div className="space-y-1 px-4 pb-4">
+                                <h3
+                                  className="line-clamp-2 min-h-10 text-sm font-bold leading-5"
+                                  title={product.name}
                                 >
-                                  {t("Editar")}
-                                </button>
-                                <button
-                                  onClick={() => void toggleProduct(p)}
-                                  className="rounded-lg border px-3 py-2 text-sm"
-                                >
-                                  {p.active ? "Desactivar" : "Activar"}
-                                </button>
-                                <button
-                                  onClick={() => void deleteProduct(p)}
-                                  className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600"
-                                >
-                                  {t("Remover")}
-                                </button>
+                                  {product.name}
+                                </h3>
+                                <p className="text-xs text-app-muted">{product.code}</p>
+                                <p className="pt-1 text-sm font-extrabold">
+                                  {Number(product.price ?? 0).toLocaleString("pt-MZ", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}{" "}
+                                  MT
+                                </p>
+                                {showProductManagement && (
+                                  <div className="flex flex-wrap gap-1 pt-2">
+                                    <button
+                                      aria-label={`Editar ${product.name}`}
+                                      onClick={() => startProductEdit(product)}
+                                      className="app-icon-button"
+                                    >
+                                      <Pencil className="size-4 text-app-blue" />
+                                    </button>
+                                    <button
+                                      onClick={() => void toggleProduct(product)}
+                                      className="app-secondary-button px-2 text-xs"
+                                    >
+                                      {product.active ? "Desactivar" : "Activar"}
+                                    </button>
+                                    <button
+                                      aria-label={`Remover ${product.name}`}
+                                      onClick={() => void deleteProduct(product)}
+                                      className="app-icon-button"
+                                    >
+                                      <Trash2 className="size-4 text-destructive" />
+                                    </button>
+                                  </div>
+                                )}
                               </div>
-                            </div>
+                            </article>
                           ))}
                       </div>
                     </div>
@@ -2306,7 +2516,7 @@ function Workspace() {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-bold">Categorias</h2>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-app-muted">
                           Todas as categorias disponíveis no catálogo.
                         </p>
                       </div>
@@ -2316,12 +2526,12 @@ function Workspace() {
                           setNewCategory("");
                           setShowCategoryForm(true);
                         }}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+                        className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground"
                       >
                         + Criar categoria
                       </button>
                     </div>
-                    <div className="rounded-2xl border bg-white p-4 divide-y">
+                    <div className="rounded-2xl border bg-card p-4 divide-y">
                       {categories.map((category) => (
                         <div
                           key={category.id}
@@ -2329,7 +2539,7 @@ function Workspace() {
                         >
                           <div>
                             <p className="font-semibold">{category.name}</p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-app-muted">
                               {
                                 products.filter((product) => product.category_id === category.id)
                                   .length
@@ -2344,13 +2554,13 @@ function Workspace() {
                                 setNewCategory(category.name);
                                 setShowCategoryForm(true);
                               }}
-                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-blue-700"
+                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-app-blue"
                             >
                               Editar
                             </button>
                             <button
                               onClick={() => void toggleCategory(category)}
-                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-app-text"
                             >
                               {category.active ? "Desactivar" : "Activar"}
                             </button>
@@ -2361,7 +2571,7 @@ function Workspace() {
                     </div>
                     {showCategoryForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) {
                             setShowCategoryForm(false);
@@ -2375,7 +2585,7 @@ function Workspace() {
                             void addCategory();
                             setShowCategoryForm(false);
                           }}
-                          className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                          className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-2xl"
                         >
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2387,7 +2597,7 @@ function Workspace() {
                                 setShowCategoryForm(false);
                                 setEditingCategory(null);
                               }}
-                              className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+                              className="rounded-lg px-2 py-1 text-app-muted hover:bg-muted"
                             >
                               ✕
                             </button>
@@ -2414,7 +2624,7 @@ function Workspace() {
                             >
                               Cancelar
                             </button>
-                            <button className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">
+                            <button className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground">
                               {editingCategory ? "Guardar alterações" : "Criar categoria"}
                             </button>
                           </div>
@@ -2429,9 +2639,7 @@ function Workspace() {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-bold">Marcas</h2>
-                        <p className="text-sm text-slate-500">
-                          Todas as marcas registadas no catálogo.
-                        </p>
+                        <p className="text-sm text-app-muted">Gerencie as marcas do catálogo</p>
                       </div>
                       <button
                         onClick={() => {
@@ -2439,49 +2647,75 @@ function Workspace() {
                           setNewBrand("");
                           setShowBrandForm(true);
                         }}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+                        className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground"
                       >
                         + Criar marca
                       </button>
                     </div>
-                    <div className="rounded-2xl border bg-white p-4 divide-y">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                       {brands.map((brand) => (
-                        <div
-                          key={brand.id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-3"
-                        >
-                          <div>
-                            <p className="font-semibold">{brand.name}</p>
-                            <p className="text-xs text-slate-500">
-                              {products.filter((product) => product.brand_id === brand.id).length}{" "}
-                              produtos associados · {brand.active ? "Ativa" : "Inativa"}
-                            </p>
-                          </div>
-                          <div className="flex gap-1.5">
+                        <article key={brand.id} className="app-card relative p-4">
+                          <button
+                            onClick={() => {
+                              setCatalogBrandFilter(brand.id);
+                              navigatePage("products");
+                            }}
+                            className="flex h-32 w-full items-center justify-center overflow-hidden text-center"
+                          >
+                            <span className="break-words text-2xl font-extrabold tracking-tight text-app-text">
+                              {brand.name}
+                            </span>
+                          </button>
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="text-sm font-bold">{brand.name}</h3>
+                              <p className="mt-1 text-xs text-app-muted">
+                                {products.filter((product) => product.brand_id === brand.id).length}{" "}
+                                produtos
+                              </p>
+                            </div>
                             <button
-                              onClick={() => {
-                                setEditingBrand(brand);
-                                setNewBrand(brand.name);
-                                setShowBrandForm(true);
-                              }}
-                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-blue-700"
+                              aria-label={`Opções de ${brand.name}`}
+                              aria-expanded={brandMenu === brand.id}
+                              onClick={() =>
+                                setBrandMenu((current) => (current === brand.id ? null : brand.id))
+                              }
+                              className="grid size-7 shrink-0 place-items-center rounded-md border border-app-border bg-muted/40"
                             >
-                              Editar
-                            </button>
-                            <button
-                              onClick={() => void toggleBrand(brand)}
-                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                            >
-                              {brand.active ? "Desactivar" : "Activar"}
+                              <MoreHorizontal className="size-4" />
                             </button>
                           </div>
-                        </div>
+                          {brandMenu === brand.id && (
+                            <div className="app-card absolute right-3 top-36 z-10 w-36 p-1">
+                              <button
+                                onClick={() => {
+                                  setEditingBrand(brand);
+                                  setNewBrand(brand.name);
+                                  setShowBrandForm(true);
+                                  setBrandMenu(null);
+                                }}
+                                className="w-full rounded p-2 text-left text-xs hover:bg-muted"
+                              >
+                                Editar
+                              </button>
+                              <button
+                                onClick={() => {
+                                  void toggleBrand(brand);
+                                  setBrandMenu(null);
+                                }}
+                                className="w-full rounded p-2 text-left text-xs hover:bg-muted"
+                              >
+                                {brand.active ? "Desactivar" : "Activar"}
+                              </button>
+                            </div>
+                          )}
+                        </article>
                       ))}
                       {!brands.length && <Empty text="Ainda não existem marcas." />}
                     </div>
                     {showBrandForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) {
                             setShowBrandForm(false);
@@ -2495,7 +2729,7 @@ function Workspace() {
                             void addBrand();
                             setShowBrandForm(false);
                           }}
-                          className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                          className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-2xl"
                         >
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2507,7 +2741,7 @@ function Workspace() {
                                 setShowBrandForm(false);
                                 setEditingBrand(null);
                               }}
-                              className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+                              className="rounded-lg px-2 py-1 text-app-muted hover:bg-muted"
                             >
                               ✕
                             </button>
@@ -2532,7 +2766,7 @@ function Workspace() {
                             >
                               Cancelar
                             </button>
-                            <button className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">
+                            <button className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground">
                               {editingBrand ? "Guardar alterações" : "Criar marca"}
                             </button>
                           </div>
@@ -2543,77 +2777,126 @@ function Workspace() {
                 )}
 
                 {page === "client" && selectedVisit && (
-                  <div className="mx-auto max-w-3xl space-y-5">
+                  <div className="mx-auto max-w-4xl space-y-5">
                     <button
-                      onClick={() => setPage("routes")}
-                      className="text-sm font-semibold text-emerald-700"
+                      onClick={() => navigatePage("routes")}
+                      className="text-xs text-app-muted"
                     >
-                      ← Voltar às rotas
+                      ← Voltar
                     </button>
-                    <section className="rounded-2xl border bg-white p-5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                        Página do cliente
-                      </p>
-                      <h2 className="mt-1 text-2xl font-bold">
-                        {companies.find((company) => company.id === selectedVisit.company_id)
-                          ?.name ?? "Cliente"}
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {companies.find((company) => company.id === selectedVisit.company_id)
-                          ?.address ?? "Endereço não indicado"}
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        {companies.find((company) => company.id === selectedVisit.company_id)
-                          ?.reference ?? "Sem referência"}
-                      </p>
-                      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                        <button
-                          onClick={() => void updateRouteVisit(selectedVisit, "completed")}
-                          className="rounded-xl bg-emerald-600 px-4 py-4 font-bold text-white"
-                        >
-                          ✓ Marcar como Visto
-                        </button>
-                        <button
-                          onClick={() => document.getElementById("visit-notes")?.focus()}
-                          className="rounded-xl bg-blue-600 px-4 py-4 font-bold text-white"
-                        >
-                          Anotações
-                        </button>
-                        <button
-                          onClick={() => {
-                            setCompanyId(selectedVisit.company_id);
-                            setActiveVisitId(selectedVisit.id);
-                            setPage("orders");
-                          }}
-                          className="rounded-xl bg-orange-500 px-4 py-4 font-bold text-white"
-                        >
-                          Encomendas
-                        </button>
+                    <div className="flex items-start gap-3">
+                      <Store className="mt-1 size-7 shrink-0" />
+                      <div>
+                        <h2 className="text-xl font-bold">
+                          {companies.find((company) => company.id === selectedVisit.company_id)
+                            ?.name ?? "Cliente"}
+                        </h2>
+                        <p className="mt-1 text-xs text-app-muted">
+                          {companies.find((company) => company.id === selectedVisit.company_id)
+                            ?.address ?? "Endereço não indicado"}{" "}
+                          ·{" "}
+                          {companies.find((company) => company.id === selectedVisit.company_id)
+                            ?.reference ?? "Sem referência"}
+                        </p>
                       </div>
-                      <p className="mt-3 text-xs text-slate-500">
-                        Estado: {routeStatus(selectedVisit.status)}
-                        {selectedVisit.completed_at
-                          ? ` · Visitado às ${new Date(selectedVisit.completed_at).toLocaleTimeString("pt-MZ", { hour: "2-digit", minute: "2-digit" })}`
-                          : ""}
-                      </p>
-                    </section>
-                    <section className="rounded-2xl border bg-white p-5">
-                      <h3 className="font-bold">Anotações da visita</h3>
-                      <textarea
-                        id="visit-notes"
-                        rows={5}
-                        className="mt-3 w-full rounded-xl border p-3"
-                        placeholder="Registe observações sobre esta visita..."
-                        value={visitNote}
-                        onChange={(e) => setVisitNote(e.target.value)}
-                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
                       <button
-                        onClick={() => void saveVisitNotes()}
-                        className="mt-3 rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white"
+                        onClick={() => void updateRouteVisit(selectedVisit, "completed")}
+                        className="flex min-h-36 flex-col items-center justify-center rounded-xl bg-linear-to-b from-app-accent to-success p-3 text-app-active-foreground"
                       >
-                        Guardar anotações
+                        <Check className="mb-2 size-9" strokeWidth={3} />
+                        <span className="text-sm font-bold">
+                          Marcar
+                          <br />
+                          como Visto
+                        </span>
+                        <span className="mt-2 text-xs">
+                          {selectedVisit.completed_at
+                            ? new Date(selectedVisit.completed_at).toLocaleTimeString("pt-MZ", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "Confirmar visita"}
+                        </span>
                       </button>
+                      <button
+                        onClick={() => setShowNotes((value) => !value)}
+                        className="flex min-h-36 flex-col items-center justify-center rounded-xl bg-app-blue p-3 text-app-active-foreground"
+                      >
+                        <Pencil className="mb-2 size-8" />
+                        <span className="text-sm font-bold">Anotações</span>
+                        <span className="mt-4 text-xs">Adicionar nota</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCompanyId(selectedVisit.company_id);
+                          setActiveVisitId(selectedVisit.id);
+                          navigatePage("orders");
+                        }}
+                        className="flex min-h-36 flex-col items-center justify-center rounded-xl bg-app-orange p-3 text-app-active-foreground"
+                      >
+                        <ShoppingCart className="mb-2 size-8" />
+                        <span className="text-sm font-bold">Encomendas</span>
+                        <span className="mt-4 text-xs">Iniciar pedido</span>
+                      </button>
+                    </div>
+                    <section className="app-card p-4">
+                      <h3 className="flex items-center gap-2 text-sm font-bold">
+                        <Clock3 className="size-4" />
+                        Últimas visitas
+                      </h3>
+                      <div className="mt-3 space-y-3">
+                        {routeVisits
+                          .filter((visit) => visit.company_id === selectedVisit.company_id)
+                          .map((visit) => (
+                            <div
+                              key={visit.id}
+                              className="flex flex-wrap items-center gap-3 text-xs"
+                            >
+                              <Clock3 className="size-4 text-app-muted" />
+                              <span>
+                                {visit.completed_at || visit.started_at
+                                  ? new Date(
+                                      visit.completed_at ?? visit.started_at ?? "",
+                                    ).toLocaleString("pt-MZ", {
+                                      day: "2-digit",
+                                      month: "2-digit",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })
+                                  : "Visita planeada"}
+                              </span>
+                              <span className="rounded-full bg-app-accent/15 px-2 py-1 font-semibold text-success">
+                                {routeStatus(visit.status)}
+                              </span>
+                              <button
+                                onClick={() => navigatePage("history")}
+                                className="ml-auto font-semibold text-app-blue"
+                              >
+                                Ver histórico →
+                              </button>
+                            </div>
+                          ))}
+                      </div>
                     </section>
+                    {showNotes && (
+                      <section className="app-card p-4">
+                        <h3 className="font-bold">Anotações da visita</h3>
+                        <textarea
+                          id="visit-notes"
+                          rows={5}
+                          className="app-input mt-3"
+                          placeholder="Registe observações sobre esta visita..."
+                          value={visitNote}
+                          onChange={(e) => setVisitNote(e.target.value)}
+                        />
+                        <button onClick={() => void saveVisitNotes()} className="app-button mt-3">
+                          Guardar anotações
+                        </button>
+                      </section>
+                    )}
                   </div>
                 )}
 
@@ -2622,7 +2905,7 @@ function Workspace() {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-bold">Zonas</h2>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-app-muted">
                           Organize os clientes por zona e subzona.
                         </p>
                       </div>
@@ -2633,24 +2916,24 @@ function Workspace() {
                           setNewZoneName("");
                           setShowZoneForm(true);
                         }}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+                        className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground"
                       >
                         + Criar zona
                       </button>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       {[...new Set(zones.map((zone) => zone.area))].map((area) => (
-                        <article key={area} className="rounded-2xl border bg-white p-4">
+                        <article key={area} className="rounded-2xl border bg-card p-4">
                           <h3 className="font-bold">{area}</h3>
                           <div className="mt-3 space-y-2">
                             {zones
                               .filter((zone) => zone.area === area)
                               .map((zone) => (
-                                <div key={zone.id} className="rounded-xl bg-slate-50 p-3">
+                                <div key={zone.id} className="rounded-xl bg-app-shell p-3">
                                   <div className="flex items-start justify-between gap-2">
                                     <div>
                                       <p className="text-sm font-semibold">{zone.name}</p>
-                                      <p className="text-xs text-slate-500">
+                                      <p className="text-xs text-app-muted">
                                         {
                                           companies.filter((company) => company.zone_id === zone.id)
                                             .length
@@ -2666,13 +2949,13 @@ function Workspace() {
                                           setNewZoneName(zone.name);
                                           setShowZoneForm(true);
                                         }}
-                                        className="rounded-md border bg-white px-2 py-1 text-xs text-blue-700"
+                                        className="rounded-md border bg-card px-2 py-1 text-xs text-app-blue"
                                       >
                                         Editar
                                       </button>
                                       <button
                                         onClick={() => void toggleZone(zone)}
-                                        className="rounded-md border bg-white px-2 py-1 text-xs"
+                                        className="rounded-md border bg-card px-2 py-1 text-xs"
                                       >
                                         {zone.active ? "Desactivar" : "Activar"}
                                       </button>
@@ -2682,7 +2965,7 @@ function Workspace() {
                                     {companies
                                       .filter((company) => company.zone_id === zone.id)
                                       .map((company) => (
-                                        <p key={company.id} className="text-xs text-slate-600">
+                                        <p key={company.id} className="text-xs text-app-muted">
                                           {company.short_name || company.name}
                                         </p>
                                       ))}
@@ -2695,7 +2978,7 @@ function Workspace() {
                     </div>
                     {showZoneForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) {
                             setShowZoneForm(false);
@@ -2709,7 +2992,7 @@ function Workspace() {
                             void createZone();
                             setShowZoneForm(false);
                           }}
-                          className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                          className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-2xl"
                         >
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2721,7 +3004,7 @@ function Workspace() {
                                 setShowZoneForm(false);
                                 setEditingZone(null);
                               }}
-                              className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+                              className="rounded-lg px-2 py-1 text-app-muted hover:bg-muted"
                             >
                               ✕
                             </button>
@@ -2759,7 +3042,7 @@ function Workspace() {
                             >
                               Cancelar
                             </button>
-                            <button className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">
+                            <button className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground">
                               {editingZone ? "Guardar alterações" : "Criar zona"}
                             </button>
                           </div>
@@ -2773,19 +3056,19 @@ function Workspace() {
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h2 className="text-2xl font-bold text-slate-900">Clientes</h2>
-                        <p className="text-sm text-slate-500">Gerencie os seus clientes</p>
+                        <h2 className="text-2xl font-bold text-app-text">Clientes</h2>
+                        <p className="text-sm text-app-muted">Gerencie os seus clientes</p>
                       </div>
                       <button
                         onClick={() => setShowCompanyForm((value) => !value)}
-                        className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+                        className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-app-accent-hover"
                       >
                         <span className="text-lg leading-none">+</span> Criar Cliente
                       </button>
                     </div>
                     {showCompanyForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) setShowCompanyForm(false);
                         }}
@@ -2796,35 +3079,35 @@ function Workspace() {
                             void addCompany();
                             setShowCompanyForm(false);
                           }}
-                          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xl sm:grid-cols-2 lg:grid-cols-3"
+                          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto grid gap-3 rounded-xl border border-app-border bg-card p-4 shadow-2xl sm:grid-cols-2 lg:grid-cols-3"
                         >
                           <input
                             required
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Nome completo"
                             value={newCompany}
                             onChange={(e) => setNewCompany(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Nome curto"
                             value={newCompanyShortName}
                             onChange={(e) => setNewCompanyShortName(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Endereço"
                             value={newCompanyAddress}
                             onChange={(e) => setNewCompanyAddress(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Referência"
                             value={newCompanyReference}
                             onChange={(e) => setNewCompanyReference(e.target.value)}
                           />
                           <select
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border bg-card px-3 py-2.5 text-sm"
                             value={newCompanyZone}
                             onChange={(e) => setNewCompanyZone(e.target.value)}
                           >
@@ -2838,7 +3121,7 @@ function Workspace() {
                           <div className="flex gap-2">
                             <button
                               type="submit"
-                              className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white"
+                              className="rounded-lg bg-app-accent px-4 py-2.5 text-sm font-semibold text-primary-foreground"
                             >
                               Guardar Cliente
                             </button>
@@ -2855,7 +3138,7 @@ function Workspace() {
                     )}
                     {editingCompany && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) setEditingCompany(null);
                         }}
@@ -2865,35 +3148,35 @@ function Workspace() {
                             e.preventDefault();
                             void saveCompanyEdit();
                           }}
-                          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto grid gap-3 rounded-xl border border-blue-200 bg-white p-4 shadow-2xl sm:grid-cols-2 lg:grid-cols-3"
+                          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto grid gap-3 rounded-xl border border-app-blue/20 bg-card p-4 shadow-2xl sm:grid-cols-2 lg:grid-cols-3"
                         >
                           <input
                             required
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Nome completo"
                             value={editedCompanyName}
                             onChange={(e) => setEditedCompanyName(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Nome curto"
                             value={editedCompanyShortName}
                             onChange={(e) => setEditedCompanyShortName(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Endereço"
                             value={editedCompanyAddress}
                             onChange={(e) => setEditedCompanyAddress(e.target.value)}
                           />
                           <input
-                            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border px-3 py-2.5 text-sm"
                             placeholder="Referência"
                             value={editedCompanyReference}
                             onChange={(e) => setEditedCompanyReference(e.target.value)}
                           />
                           <select
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                            className="rounded-lg border border-app-border bg-card px-3 py-2.5 text-sm"
                             value={editedCompanyZone}
                             onChange={(e) => setEditedCompanyZone(e.target.value)}
                           >
@@ -2907,7 +3190,7 @@ function Workspace() {
                           <div className="flex gap-2">
                             <button
                               type="submit"
-                              className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white"
+                              className="rounded-lg bg-app-accent px-4 py-2.5 text-sm font-semibold text-primary-foreground"
                             >
                               Guardar alterações
                             </button>
@@ -2922,27 +3205,27 @@ function Workspace() {
                         </form>
                       </div>
                     )}
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div className="overflow-hidden rounded-xl border border-app-border bg-card shadow-sm">
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                          <thead className="bg-slate-50 text-slate-700">
+                          <thead className="bg-app-shell text-app-text">
                             <tr>
-                              <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">
+                              <th className="border-b border-r border-app-border px-4 py-3 font-semibold">
                                 Nome Completo
                               </th>
-                              <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">
+                              <th className="border-b border-r border-app-border px-4 py-3 font-semibold">
                                 Nome Curto
                               </th>
-                              <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">
+                              <th className="border-b border-r border-app-border px-4 py-3 font-semibold">
                                 Endereço
                               </th>
-                              <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">
+                              <th className="border-b border-r border-app-border px-4 py-3 font-semibold">
                                 Referência
                               </th>
-                              <th className="border-b border-r border-slate-200 px-4 py-3 font-semibold">
+                              <th className="border-b border-r border-app-border px-4 py-3 font-semibold">
                                 Estado
                               </th>
-                              <th className="border-b border-slate-200 px-4 py-3 text-center font-semibold">
+                              <th className="border-b border-app-border px-4 py-3 text-center font-semibold">
                                 Ações
                               </th>
                             </tr>
@@ -2951,27 +3234,27 @@ function Workspace() {
                             {companies
                               .slice((companyPage - 1) * 5, companyPage * 5)
                               .map((company) => (
-                                <tr key={company.id} className="transition hover:bg-slate-50/70">
-                                  <td className="border-b border-r border-slate-200 px-4 py-3 font-medium text-slate-800">
+                                <tr key={company.id} className="transition hover:bg-app-shell/70">
+                                  <td className="border-b border-r border-app-border px-4 py-3 font-medium text-app-text">
                                     {company.name}
                                   </td>
-                                  <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">
+                                  <td className="border-b border-r border-app-border px-4 py-3 text-app-text">
                                     {company.short_name || "—"}
                                   </td>
-                                  <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">
+                                  <td className="border-b border-r border-app-border px-4 py-3 text-app-text">
                                     {company.address || "—"}
                                   </td>
-                                  <td className="border-b border-r border-slate-200 px-4 py-3 text-slate-700">
+                                  <td className="border-b border-r border-app-border px-4 py-3 text-app-text">
                                     {company.reference || "—"}
                                   </td>
-                                  <td className="border-b border-r border-slate-200 px-4 py-3">
+                                  <td className="border-b border-r border-app-border px-4 py-3">
                                     <span
-                                      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${company.active ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"}`}
+                                      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${company.active ? "bg-app-accent/15 text-success" : "bg-muted text-app-muted"}`}
                                     >
                                       {company.active ? "Ativo" : "Inativo"}
                                     </span>
                                   </td>
-                                  <td className="border-b border-slate-200 px-4 py-2">
+                                  <td className="border-b border-app-border px-4 py-2">
                                     <div className="flex items-center justify-center gap-2">
                                       <button
                                         aria-label={`Editar ${company.name}`}
@@ -2984,7 +3267,7 @@ function Workspace() {
                                           setEditedCompanyReference(company.reference ?? "");
                                           setEditedCompanyZone(company.zone_id ?? "");
                                         }}
-                                        className="grid size-9 place-items-center rounded-lg border border-slate-200 text-blue-600 transition hover:bg-blue-50"
+                                        className="grid size-9 place-items-center rounded-lg border border-app-border text-app-blue transition hover:bg-app-blue/5"
                                       >
                                         <Pencil className="size-4" />
                                       </button>
@@ -2992,7 +3275,7 @@ function Workspace() {
                                         aria-label={`Eliminar ${company.name}`}
                                         title="Eliminar"
                                         onClick={() => void deleteCompany(company)}
-                                        className="grid size-9 place-items-center rounded-lg border border-slate-200 text-red-600 transition hover:bg-red-50"
+                                        className="grid size-9 place-items-center rounded-lg border border-app-border text-destructive transition hover:bg-destructive/5"
                                       >
                                         <Trash2 className="size-4" />
                                       </button>
@@ -3004,7 +3287,7 @@ function Workspace() {
                               <tr>
                                 <td
                                   colSpan={6}
-                                  className="px-4 py-10 text-center text-sm text-slate-500"
+                                  className="px-4 py-10 text-center text-sm text-app-muted"
                                 >
                                   Ainda não existem clientes registados.
                                 </td>
@@ -3018,7 +3301,7 @@ function Workspace() {
                           disabled={companyPage <= 1}
                           onClick={() => setCompanyPage((value) => Math.max(1, value - 1))}
                           aria-label="Página anterior"
-                          className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                          className="grid size-9 place-items-center rounded-lg border border-app-border text-app-muted disabled:opacity-40"
                         >
                           ‹
                         </button>
@@ -3029,7 +3312,7 @@ function Workspace() {
                           <button
                             key={number}
                             onClick={() => setCompanyPage(number)}
-                            className={`grid size-9 place-items-center rounded-lg border text-sm font-semibold ${companyPage === number ? "border-green-600 bg-green-600 text-white" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`}
+                            className={`grid size-9 place-items-center rounded-lg border text-sm font-semibold ${companyPage === number ? "border-app-accent bg-app-accent text-primary-foreground" : "border-app-border text-app-text hover:bg-app-shell"}`}
                           >
                             {number}
                           </button>
@@ -3042,7 +3325,7 @@ function Workspace() {
                             )
                           }
                           aria-label="Próxima página"
-                          className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                          className="grid size-9 place-items-center rounded-lg border border-app-border text-app-muted disabled:opacity-40"
                         >
                           ›
                         </button>
@@ -3056,7 +3339,7 @@ function Workspace() {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-bold">{t("Utilizadores")}</h2>
-                        <p className="text-sm text-slate-500">Gerencie os acessos à plataforma.</p>
+                        <p className="text-sm text-app-muted">Gerencie os acessos à plataforma.</p>
                       </div>
                       <button
                         onClick={() => {
@@ -3066,12 +3349,12 @@ function Workspace() {
                           setNewUserAdmin(false);
                           setShowUserForm(true);
                         }}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+                        className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground"
                       >
                         + Criar utilizador
                       </button>
                     </div>
-                    <div className="rounded-2xl border bg-white p-4 divide-y">
+                    <div className="rounded-2xl border bg-card p-4 divide-y">
                       {users.map((u) => (
                         <div
                           key={u.id}
@@ -3079,7 +3362,7 @@ function Workspace() {
                         >
                           <div>
                             <p className="font-semibold">{u.username}</p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-app-muted">
                               {t(u.isAdmin ? "Administrador" : "Utilizador")} ·{" "}
                               {t(u.active ? "Activo" : "Desactivado")}
                             </p>
@@ -3089,7 +3372,7 @@ function Workspace() {
                               setEditingUser(u);
                               setShowUserForm(true);
                             }}
-                            className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-blue-700"
+                            className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-app-blue"
                           >
                             {t("Editar")}
                           </button>
@@ -3098,7 +3381,7 @@ function Workspace() {
                     </div>
                     {showUserForm && (
                       <div
-                        className="fixed inset-0 z-[90] grid place-items-center bg-slate-950/50 p-4"
+                        className="fixed inset-0 z-[90] grid place-items-center bg-foreground/50 p-4"
                         onMouseDown={(e) => {
                           if (e.target === e.currentTarget) {
                             setShowUserForm(false);
@@ -3109,10 +3392,10 @@ function Workspace() {
                         <form
                           onSubmit={async (e) => {
                             e.preventDefault();
-                            await saveUser();
+                            await saveUser(e);
                             setShowUserForm(false);
                           }}
-                          className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                          className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-2xl"
                         >
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -3124,7 +3407,7 @@ function Workspace() {
                                 setShowUserForm(false);
                                 setEditingUser(null);
                               }}
-                              className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+                              className="rounded-lg px-2 py-1 text-app-muted hover:bg-muted"
                             >
                               ✕
                             </button>
@@ -3192,7 +3475,7 @@ function Workspace() {
                             </button>
                             <button
                               disabled={busy}
-                              className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+                              className="rounded-lg bg-app-accent px-3 py-2 text-sm font-semibold text-primary-foreground"
                             >
                               {t(editingUser ? "Guardar alterações" : "Criar utilizador")}
                             </button>
@@ -3208,7 +3491,7 @@ function Workspace() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <h2 className="text-2xl font-bold">{t("Relatórios de Encomendas")}</h2>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-app-muted">
                           {t(
                             isAdmin
                               ? "Consulte todas as encomendas do sistema."
@@ -3217,7 +3500,7 @@ function Workspace() {
                         </p>
                       </div>
                       <select
-                        className="rounded-xl border bg-white px-3 py-2"
+                        className="rounded-xl border bg-card px-3 py-2"
                         value={historyFilter}
                         onChange={(e) => setHistoryFilter(e.target.value)}
                       >
@@ -3231,21 +3514,21 @@ function Workspace() {
                     </div>
                     <div className="space-y-3">
                       {reportOrders.map((order) => (
-                        <article key={order.id} className="rounded-2xl border bg-white p-5">
+                        <article key={order.id} className="rounded-2xl border bg-card p-5">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
                               <p className="font-bold">
                                 {companies.find((c) => c.id === order.company_id)?.name ??
                                   "Empresa"}
                               </p>
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-app-muted">
                                 {new Date(order.created_at).toLocaleString("pt-MZ")} ·{" "}
                                 {orderItems.filter((i) => i.order_id === order.id).length} produtos
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
                               {order.status !== "submitted" && (
-                                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">
+                                <span className="rounded-full bg-muted px-3 py-1 text-xs">
                                   {order.status}
                                 </span>
                               )}
@@ -3289,26 +3572,26 @@ function Workspace() {
       </div>
       {confirmation && (
         <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 px-4 py-6"
+          className="fixed inset-0 z-[100] grid place-items-center bg-foreground/50 px-4 py-6"
           role="presentation"
         >
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-card p-6 shadow-2xl"
           >
-            <h2 id="confirmation-title" className="text-center text-lg font-bold text-slate-900">
+            <h2 id="confirmation-title" className="text-center text-lg font-bold text-app-text">
               {t("Confirmar acção")}
             </h2>
-            <p className="mt-3 text-center text-sm leading-6 text-slate-600">
+            <p className="mt-3 text-center text-sm leading-6 text-app-muted">
               {confirmation.message}
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmation(null)}
-                className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700"
+                className="rounded-xl border border-app-border px-5 py-2.5 text-sm font-semibold text-app-text"
               >
                 {t("Cancelar")}
               </button>
@@ -3319,7 +3602,7 @@ function Workspace() {
                   setConfirmation(null);
                   void action();
                 }}
-                className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white"
+                className="rounded-xl bg-destructive px-5 py-2.5 text-sm font-semibold text-primary-foreground"
               >
                 {t("Confirmar")}
               </button>
@@ -3342,15 +3625,15 @@ const ICONS: Record<string, typeof Package> = {
 };
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border bg-white p-5">
-      <p className="text-sm text-slate-500">{label}</p>
+    <div className="rounded-2xl border bg-card p-5">
+      <p className="text-sm text-app-muted">{label}</p>
       <p className="mt-2 text-3xl font-bold">{value}</p>
     </div>
   );
 }
 function Empty({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-500">
+    <div className="rounded-2xl border border-dashed bg-card p-10 text-center text-sm text-app-muted">
       {text}
     </div>
   );

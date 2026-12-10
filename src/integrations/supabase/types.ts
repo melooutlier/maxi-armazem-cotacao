@@ -16,17 +16,20 @@ export type Database = {
     Tables: {
       brands: {
         Row: {
+          active: boolean
           created_at: string
           id: string
           name: string
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           id?: string
           name: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -298,6 +301,7 @@ export type Database = {
       }
       product_categories: {
         Row: {
+          active: boolean
           created_at: string
           description: string | null
           id: string
@@ -305,12 +309,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           description?: string | null
           id?: string
           name: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           description?: string | null
           id?: string
@@ -624,6 +630,7 @@ export type Database = {
       }
       zones: {
         Row: {
+          active: boolean
           area: string
           created_at: string
           id: string
@@ -631,12 +638,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           area: string
           created_at?: string
           id?: string
           name: string
         }
         Update: {
+          active?: boolean
           area?: string
           created_at?: string
           id?: string
