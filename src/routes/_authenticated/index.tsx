@@ -2207,7 +2207,10 @@ function Workspace() {
                         <form
                           ref={productFormRef}
                           onSubmit={addProduct}
-                          className="w-full max-w-5xl rounded-2xl border bg-card p-4 shadow-2xl"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label={editingProduct ? "Editar produto" : "Adicionar novo produto"}
+                          className="max-h-[90dvh] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-card p-4 shadow-2xl"
                         >
                           <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2229,6 +2232,7 @@ function Workspace() {
                               required
                               className="min-w-0 rounded-lg border px-3 py-2 text-sm"
                               placeholder={t("Nome do produto")}
+                              aria-label={t("Nome do produto")}
                               value={productForm.name}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, name: e.target.value }))
@@ -2238,6 +2242,7 @@ function Workspace() {
                               required
                               className="min-w-0 rounded-lg border px-3 py-2 text-sm"
                               placeholder={t("Código / Artigo")}
+                              aria-label={t("Código / Artigo")}
                               value={productForm.code}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, code: e.target.value }))
@@ -2246,6 +2251,7 @@ function Workspace() {
                             <select
                               required
                               className="min-w-0 rounded-lg border bg-card px-3 py-2 text-sm"
+                              aria-label={t("Seleccionar categoria / tipo")}
                               value={productForm.category_id}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, category_id: e.target.value }))
@@ -2263,6 +2269,7 @@ function Workspace() {
                             <select
                               required
                               className="min-w-0 rounded-lg border bg-card px-3 py-2 text-sm"
+                              aria-label={t("Seleccionar marca")}
                               value={productForm.brand_id}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, brand_id: e.target.value }))
@@ -2285,18 +2292,21 @@ function Workspace() {
                                 setProductForm((p) => ({ ...p, unit: e.target.value }))
                               }
                             />
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              className="min-w-0 rounded-lg border px-3 py-2.5 text-sm"
-                              aria-label="Preço em meticais"
-                              placeholder="Preço (MT)"
-                              value={productForm.price}
-                              onChange={(e) =>
-                                setProductForm((p) => ({ ...p, price: e.target.value }))
-                              }
-                            />
+                            <label className="min-w-0 space-y-1 text-sm font-semibold">
+                              <span>Preço (MT)</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                className="app-input font-normal"
+                                aria-label="Preço em meticais"
+                                placeholder="Preço (MT)"
+                                value={productForm.price}
+                                onChange={(e) =>
+                                  setProductForm((p) => ({ ...p, price: e.target.value }))
+                                }
+                              />
+                            </label>
                             <input
                               className="min-w-0 rounded-lg border px-3 py-2.5 text-sm sm:col-span-2 xl:col-span-3"
                               placeholder={t("Descrição adicional")}
@@ -2480,30 +2490,34 @@ function Workspace() {
                                   })}{" "}
                                   MT
                                 </p>
-                                {showProductManagement && (
-                                  <div className="flex flex-wrap gap-1 pt-2">
+                                <p className={`text-xs font-medium ${product.active ? "text-success" : "text-app-muted"}`}>
+                                  {product.active ? "Ativo" : "Desativado"}
+                                </p>
+                                  <div className="flex flex-wrap gap-1 border-t border-app-border pt-2">
                                     <button
                                       aria-label={`Editar ${product.name}`}
                                       onClick={() => startProductEdit(product)}
-                                      className="app-icon-button"
+                                      className="app-secondary-button gap-1 px-2 text-xs"
                                     >
                                       <Pencil className="size-4 text-app-blue" />
+                                      Editar
                                     </button>
                                     <button
+                                      aria-label={`${product.active ? "Desativar" : "Ativar"} ${product.name}`}
                                       onClick={() => void toggleProduct(product)}
                                       className="app-secondary-button px-2 text-xs"
                                     >
-                                      {product.active ? "Desactivar" : "Activar"}
+                                      {product.active ? "Desativar" : "Ativar"}
                                     </button>
                                     <button
-                                      aria-label={`Remover ${product.name}`}
+                                      aria-label={`Eliminar ${product.name}`}
                                       onClick={() => void deleteProduct(product)}
-                                      className="app-icon-button"
+                                      className="app-secondary-button gap-1 px-2 text-xs text-destructive"
                                     >
                                       <Trash2 className="size-4 text-destructive" />
+                                      Eliminar
                                     </button>
                                   </div>
-                                )}
                               </div>
                             </article>
                           ))}

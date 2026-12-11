@@ -43,3 +43,4 @@ use the editor.
 - Keep workspace zone, client-detail, catalogue-price and order-visit fields in Cloud migrations and regenerate types; this keeps existing screens aligned with the live schema.
 
 - Workspace presentation uses the app-* semantic tokens and shared app surface utilities; preserve existing catalogue, route, client and order actions while matching the approved reference. Why: visual changes must not replace operational data or permissions.
+- Product administration cards show their existing edit, activation and deletion actions directly; the shared create/edit form labels its price input visibly. Why: essential management controls must not depend on opening an extra settings panel.
