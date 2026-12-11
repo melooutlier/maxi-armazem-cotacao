@@ -2446,81 +2446,53 @@ function Workspace() {
                           </span>
                         </div>
                       )}
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
-                        {products
-                          .filter(
-                            (product) =>
-                              product.name
-                                .toLocaleLowerCase("pt-MZ")
-                                .includes(catalogNameFilter.trim().toLocaleLowerCase("pt-MZ")) &&
-                              product.code
-                                .toLocaleLowerCase("pt-MZ")
-                                .includes(catalogCodeFilter.trim().toLocaleLowerCase("pt-MZ")) &&
-                              (catalogBrandFilter === "all" ||
-                                product.brand_id === catalogBrandFilter),
-                          )
-                          .map((product) => (
-                            <article key={product.id} className="app-card overflow-hidden">
-                              <div className="product-photo flex h-44 items-center justify-center overflow-hidden p-4 sm:h-52">
-                                {product.image_url ? (
-                                  <img
-                                    loading="lazy"
-                                    width={800}
-                                    height={800}
-                                    src={product.image_url}
-                                    alt={product.name}
-                                    className="h-full w-full object-contain"
-                                  />
-                                ) : (
-                                  <Package className="size-10 text-app-border" />
-                                )}
-                              </div>
-                              <div className="space-y-1 px-4 pb-4">
-                                <h3
-                                  className="line-clamp-2 min-h-10 text-sm font-bold leading-5"
-                                  title={product.name}
-                                >
-                                  {product.name}
-                                </h3>
-                                <p className="text-xs text-app-muted">{product.code}</p>
-                                <p className="pt-1 text-sm font-extrabold">
-                                  {Number(product.price ?? 0).toLocaleString("pt-MZ", {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}{" "}
-                                  MT
-                                </p>
-                                <p className={`text-xs font-medium ${product.active ? "text-success" : "text-app-muted"}`}>
-                                  {product.active ? "Ativo" : "Desativado"}
-                                </p>
-                                  <div className="flex flex-wrap gap-1 border-t border-app-border pt-2">
-                                    <button
-                                      aria-label={`Editar ${product.name}`}
-                                      onClick={() => startProductEdit(product)}
-                                      className="app-secondary-button gap-1 px-2 text-xs"
-                                    >
-                                      <Pencil className="size-4 text-app-blue" />
-                                      Editar
-                                    </button>
-                                    <button
-                                      aria-label={`${product.active ? "Desativar" : "Ativar"} ${product.name}`}
-                                      onClick={() => void toggleProduct(product)}
-                                      className="app-secondary-button px-2 text-xs"
-                                    >
-                                      {product.active ? "Desativar" : "Ativar"}
-                                    </button>
-                                    <button
-                                      aria-label={`Eliminar ${product.name}`}
-                                      onClick={() => void deleteProduct(product)}
-                                      className="app-secondary-button gap-1 px-2 text-xs text-destructive"
-                                    >
-                                      <Trash2 className="size-4 text-destructive" />
-                                      Eliminar
-                                    </button>
+                      <div className="overflow-hidden rounded-xl border border-app-border bg-card">
+                        <div className="hidden grid-cols-[minmax(220px,2fr)_minmax(100px,1fr)_minmax(100px,1fr)_minmax(90px,0.8fr)_minmax(260px,1.5fr)] gap-3 border-b border-app-border bg-muted/40 px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-app-muted lg:grid">
+                          <span>Produto</span><span>Marca</span><span>Categoria</span><span>Preço</span><span className="text-right">Acções</span>
+                        </div>
+                        <div className="divide-y divide-app-border">
+                          {products
+                            .filter(
+                              (product) =>
+                                product.name
+                                  .toLocaleLowerCase("pt-MZ")
+                                  .includes(catalogNameFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                                product.code
+                                  .toLocaleLowerCase("pt-MZ")
+                                  .includes(catalogCodeFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                                (catalogBrandFilter === "all" ||
+                                  product.brand_id === catalogBrandFilter),
+                            )
+                            .map((product) => (
+                              <article key={product.id} className="grid grid-cols-1 items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/30 sm:px-4 lg:grid-cols-[minmax(220px,2fr)_minmax(100px,1fr)_minmax(100px,1fr)_minmax(90px,0.8fr)_minmax(260px,1.5fr)] lg:gap-3">
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <div className="product-photo grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg p-1.5">
+                                    {product.image_url ? (
+                                      <img loading="lazy" width={96} height={96} src={product.image_url} alt={product.name} className="h-full w-full object-contain"/>
+                                    ) : <Package className="size-6 text-app-border"/>}
                                   </div>
-                              </div>
-                            </article>
-                          ))}
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-app-text" title={product.name}>{product.name}</p>
+                                    <p className="truncate text-xs text-app-muted">Código: {product.code}</p>
+                                    <p className={`mt-0.5 text-[11px] font-medium ${product.active ? "text-success" : "text-app-muted"}`}>{product.active ? "Activo" : "Desactivado"}</p>
+                                  </div>
+                                </div>
+                                <div className="min-w-0 lg:block"><span className="text-[10px] font-semibold uppercase text-app-muted lg:hidden">Marca: </span><span className="truncate text-xs text-app-text">{brands.find((brand) => brand.id === product.brand_id)?.name ?? "—"}</span></div>
+                                <div className="min-w-0 lg:block"><span className="text-[10px] font-semibold uppercase text-app-muted lg:hidden">Categoria: </span><span className="truncate text-xs text-app-text">{categories.find((category) => category.id === product.category_id)?.name ?? "—"}</span></div>
+                                <div><span className="text-[10px] font-semibold uppercase text-app-muted lg:hidden">Preço: </span><span className="text-sm font-bold text-app-text">{Number(product.price ?? 0).toLocaleString("pt-MZ",{minimumFractionDigits:2,maximumFractionDigits:2})} MT</span></div>
+                                <div className="flex flex-wrap items-center gap-1.5 border-t border-app-border pt-2 lg:justify-end lg:border-0 lg:pt-0">
+                                  <button aria-label={`Editar ${product.name}`} onClick={() => startProductEdit(product)} className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs"><Pencil className="size-3.5 text-app-blue"/><span>Editar</span></button>
+                                  <button aria-label={`Eliminar ${product.name}`} onClick={() => void deleteProduct(product)} className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs text-destructive"><Trash2 className="size-3.5 text-destructive"/><span>Eliminar</span></button>
+                                  <button aria-label={`${product.active ? "Desactivar" : "Activar"} ${product.name}`} onClick={() => void toggleProduct(product)} className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs"><span>{product.active ? "Desactivar" : "Activar"}</span></button>
+                                </div>
+                              </article>
+                            ))}
+                          {!products.some((product) =>
+                            product.name.toLocaleLowerCase("pt-MZ").includes(catalogNameFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                            product.code.toLocaleLowerCase("pt-MZ").includes(catalogCodeFilter.trim().toLocaleLowerCase("pt-MZ")) &&
+                            (catalogBrandFilter === "all" || product.brand_id === catalogBrandFilter)
+                          ) && <div className="px-4 py-8 text-center text-sm text-app-muted">Nenhum produto encontrado.</div>}
+                        </div>
                       </div>
                     </div>
                   </div>
