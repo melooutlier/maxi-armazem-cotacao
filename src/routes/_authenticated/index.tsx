@@ -121,7 +121,7 @@ function Workspace() {
     Encomendas: "Orders",
     Rotas: "Routes",
     "Produtos e marcas": "Products & brands",
-    Empresas: "Clients",
+    Clientes: "Clients",
     Utilizadores: "Users",
     "Histórico e relatórios": "Order reports",
     Histórico: "History",
@@ -131,13 +131,13 @@ function Workspace() {
     Sair: "Sign out",
     "A carregar NESPECTION…": "Loading NESPECTION…",
     "Bem-vindo ao NESPECTION": "Welcome to NESPECTION",
-    "Controle encomendas, rotas, produtos e empresas num único lugar.":
+    "Controle encomendas, rotas, produtos e clientes num único lugar.":
       "Manage orders, routes, products and companies in one place.",
     "Acesso rápido": "Quick access",
     "Abrir secção": "Open section",
     "Encomendas guardadas": "Saved orders",
     "Produtos activos": "Active products",
-    "Empresas activas": "Active companies",
+    "Clientes activos": "Active clients",
     Operação: "Operations",
     "Acompanhe encomendas, atribua rotas diárias e mantenha o catálogo actualizado.":
       "Track orders, assign daily routes and keep the catalogue up to date.",
@@ -163,7 +163,7 @@ function Workspace() {
     "Palavra-passe inicial": "Initial password",
     "Acesso administrativo": "Administrator access",
     "Conta activa": "Active account",
-    "Todas as empresas": "All companies",
+    "Todos os clientes": "All clients",
     "Fotografia do produto (opcional)": "Product photo (optional)",
     "Carregue uma imagem; será optimizada automaticamente (máximo 20 MB).":
       "Upload an image; it will be optimized automatically (max. 20 MB).",
@@ -185,7 +185,7 @@ function Workspace() {
     Inactivo: "Inactive",
     Desactivar: "Deactivate",
     Activar: "Activate",
-    "Nome da empresa": "Client name",
+    "Nome do cliente": "Client name",
     "Nome do cliente": "Client name",
     Activa: "Active",
     Inactiva: "Inactive",
@@ -202,17 +202,17 @@ function Workspace() {
     Concluída: "Completed",
     "Não realizada": "Not visited",
     "Não existe uma rota atribuída para esta data.": "No route is assigned for this date.",
-    "Escolha o responsável e pelo menos uma empresa.":
+    "Escolha o responsável e pelo menos um cliente.":
       "Choose an assignee and at least one company.",
-    "Seleccione a empresa da encomenda.": "Select the order's company.",
+    "Seleccione o cliente da encomenda.": "Select the order's client.",
     "Adicione pelo menos um produto.": "Add at least one product.",
     "Produto adicionado ao carrinho.": "Product added to cart.",
     "Encomenda guardada com sucesso.": "Order saved successfully.",
     "Não foi possível carregar os dados.": "Could not load data.",
     "Rota diária atribuída.": "Daily route assigned.",
     "Estado da visita actualizado.": "Visit status updated.",
-    "Empresa cadastrada.": "Company registered.",
-    "Empresa eliminada.": "Company deleted.",
+    "Cliente cadastrado.": "Client registered.",
+    "Cliente eliminado.": "Client deleted.",
     "Marca removida.": "Brand removed.",
     "Categoria removida.": "Category removed.",
     "Produto actualizado.": "Product updated.",
@@ -226,16 +226,16 @@ function Workspace() {
     "O seu carrinho": "Your cart",
     "O carrinho está vazio. Adicione produtos ao catálogo para continuar.":
       "Your cart is empty. Add products to the catalogue to continue.",
-    Empresa: "Company",
-    "Seleccionar empresa": "Select company",
+    Cliente: "Client",
+    "Seleccionar cliente": "Select client",
     "Continuar a escolher produtos": "Continue choosing products",
     "Rotas por dia": "Daily routes",
-    "As empresas são atribuídas pelo administrador. O utilizador acompanha e actualiza as visitas.":
+    "Os clientes são atribuídos pelo administrador. O utilizador acompanha e actualiza as visitas.":
       "Companies are assigned by the administrator. The user tracks and updates visits.",
     "Data da rota": "Route date",
     "Atribuir rota diária": "Assign daily route",
     "Seleccionar responsável": "Select assignee",
-    "Seleccione as empresas pela ordem em que devem ser visitadas.":
+    "Seleccione os clientes pela ordem em que devem ser visitados.":
       "Select companies in the order they should be visited.",
     "Guardar rota": "Save route",
     "✓ Concluída": "✓ Completed",
@@ -257,7 +257,7 @@ function Workspace() {
     Data: "Date",
     Quantidade: "Quantity",
     "Código do produto": "Product code",
-    "Nome da empresa actualizado.": "Company name updated.",
+    "Nome do cliente actualizado.": "Client name updated.",
     "Seleccione um ficheiro de imagem válido.": "Please select a valid image file.",
     "A imagem não pode ultrapassar 5 MB.": "The image must not exceed 5 MB.",
     "Produto removido do catálogo.": "Product removed from catalogue.",
@@ -266,7 +266,7 @@ function Workspace() {
     "Não foi possível criar a rota.": "Could not create the route.",
     "Não foi possível guardar a conta.": "Could not save the account.",
     "Não foi possível carregar a imagem: ": "Could not upload image: ",
-    "Tem a certeza de que pretende eliminar a empresa ": "Are you sure you want to delete company ",
+    "Tem a certeza de que pretende eliminar o cliente ": "Are you sure you want to delete company ",
     "Remover a marca ": "Remove brand ",
     "Remover a categoria ": "Remove category ",
     "Tem a certeza de que pretende remover ": "Are you sure you want to remove ",
@@ -476,7 +476,7 @@ function Workspace() {
 
   async function finalizeOrder() {
     if (!companyId) {
-      toast.error(t("Seleccione a empresa da encomenda."));
+      toast.error(t("Seleccione o cliente da encomenda."));
       return;
     }
     if (!cart.length) {
@@ -564,7 +564,7 @@ function Workspace() {
 
   async function createRoute() {
     if (!assignedUser || !routeCompanyIds.length) {
-      toast.error(t("Escolha o responsável e pelo menos uma empresa."));
+      toast.error(t("Escolha o responsável e pelo menos um cliente."));
       return;
     }
     setBusy(true);
@@ -723,7 +723,7 @@ function Workspace() {
   async function deleteCompany(company: Company) {
     setConfirmation({
       message:
-        'Tem a certeza de que pretende eliminar a empresa "' +
+        'Tem a certeza de que pretende eliminar o cliente "' +
         company.name +
         '"? Esta acção não pode ser desfeita.',
       action: async () => {
@@ -731,11 +731,11 @@ function Workspace() {
         if (error)
           toast.error(
             error.message.includes("companies") || error.code === "23503"
-              ? "Não é possível eliminar esta empresa porque já está associada a encomendas ou rotas. Pode desactivá-la."
+              ? "Não é possível eliminar este cliente porque já está associado a encomendas ou rotas. Pode desactivá-lo."
               : error.message,
           );
         else {
-          toast.success(t("Empresa eliminada."));
+          toast.success(t("Cliente eliminado."));
           await loadData();
         }
       },
@@ -1271,7 +1271,7 @@ function Workspace() {
                         {t("Bem-vindo ao NESPECTION")}, {username} 👋
                       </h2>
                       <p className="mt-1 text-xs text-app-muted sm:text-sm">
-                        {t("Controle encomendas, rotas, produtos e empresas num único lugar.")}
+                        {t("Controle encomendas, rotas, produtos e clientes num único lugar.")}
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -1279,7 +1279,7 @@ function Workspace() {
                         { label: t("Encomendas"), value: visibleOrders.length },
                         { label: t("Rotas"), value: routes.length },
                         { label: t("Produtos"), value: products.filter((p) => p.active).length },
-                        { label: t("Empresas"), value: activeCompanies.length },
+                        { label: t("Clientes"), value: activeCompanies.length },
                       ].map((metric) => (
                         <div
                           key={metric.label}
@@ -1876,7 +1876,7 @@ function Workspace() {
                               value={companyId}
                               onChange={(e) => setCompanyId(e.target.value)}
                             >
-                              <option value="">{t("Seleccionar empresa")}</option>
+                              <option value="">{t("Seleccionar cliente")}</option>
                               {activeCompanies.map((c) => (
                                 <option key={c.id} value={c.id}>
                                   {c.name}
@@ -2006,7 +2006,7 @@ function Workspace() {
                               ))}
                           </select>
                           <p className="rounded-xl bg-app-shell px-3 py-3 text-sm text-app-muted">
-                            {t("Seleccione as empresas pela ordem em que devem ser visitadas.")}
+                            {t("Seleccione os clientes pela ordem em que devem ser visitados.")}
                           </p>
                         </div>
                         <div className="mt-3 space-y-4">
@@ -2108,7 +2108,7 @@ function Workspace() {
                                     <p className="text-xs text-app-muted">Paragem {index + 1}</p>
                                     <p className="font-semibold">
                                       {companies.find((c) => c.id === visit.company_id)?.name ??
-                                        "Empresa"}
+                                        "Cliente"}
                                     </p>
                                     <p className="text-xs text-app-muted">
                                       {t(routeStatus(visit.status))} ·{" "}
@@ -3491,7 +3491,7 @@ function Workspace() {
                         value={historyFilter}
                         onChange={(e) => setHistoryFilter(e.target.value)}
                       >
-                        <option value="all">{t("Todas as empresas")}</option>
+                        <option value="all">{t("Todos os clientes")}</option>
                         {companies.map((company) => (
                           <option key={company.id} value={company.id}>
                             {company.name}
@@ -3506,7 +3506,7 @@ function Workspace() {
                             <div>
                               <p className="font-bold">
                                 {companies.find((c) => c.id === order.company_id)?.name ??
-                                  "Empresa"}
+                                  "Cliente"}
                               </p>
                               <p className="text-xs text-app-muted">
                                 {new Date(order.created_at).toLocaleString("pt-MZ")} ·{" "}
