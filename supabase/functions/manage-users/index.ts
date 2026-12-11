@@ -85,6 +85,24 @@ Deno.serve(async (req) => {
       return Response.json({ user: { id: created.user.id, username, isAdmin, active: true } }, { headers: corsHeaders });
     }
 
+    if (action === "delete") {
+      const userId = String(body.userId ?? "");
+      if (!userId) return Response.json({ error: "Conta inválida." }, { status: 400, headers: corsHeaders });
+      if (userId === authData.user.id) return Response.json({ error: "Não pode eliminar a sua própria conta." }, { status: 400, headers: corsHeaders });
+
+      const { data: targetAdminRole } = await admin.from("user_roles").select("id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+      if (targetAdminRole) {
+        const { count, error: countError } = await admin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
+        if (countError) return Response.json({ error: countError.message }, { status: 400, headers: corsHeaders });
+        if ((count ?? 0) <= 1) return Response.json({ error: "O sistema precisa de pelo menos um administrador." }, { status: 400, headers: corsHeaders });
+      }
+
+      const { data: targetUser, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !targetUser.user) return Response.json({ error: "Conta não encontrada." }, { status: 404, headers: corsHeaders });
+      const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+      if (deleteError) return Response.json({ error: deleteError.message }, { status: 400, headers: corsHeaders });
+      return Response.json({ success: true }, { headers: corsHeaders });
+    }
     if (action === "update") {
       const userId = String(body.userId ?? "");
       const username = String(body.username ?? "");
