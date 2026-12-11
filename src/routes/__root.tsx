@@ -84,7 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "NESPECTION | Gestão de operações" },
-      { name: "description", content: "Sistema de gestão de encomendas, empresas e rotas." },
+      { name: "description", content: "Sistema de gestão de encomendas, clientes e rotas." },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "NESPECTION | Gestão de operações" },
       { property: "og:description", content: "Operação de campo e reposição da Maxi Armazém em Maputo." },
