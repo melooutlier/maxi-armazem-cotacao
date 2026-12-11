@@ -2207,7 +2207,7 @@ function Workspace() {
                         <form
                           ref={productFormRef}
                           onSubmit={addProduct}
-                          className="w-full max-w-4xl rounded-2xl border bg-card p-4 shadow-2xl"
+                          className="w-full max-w-5xl rounded-2xl border bg-card p-4 shadow-2xl"
                         >
                           <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-lg font-bold">
@@ -2224,7 +2224,7 @@ function Workspace() {
                               ✕
                             </button>
                           </div>
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                             <input
                               required
                               className="min-w-0 rounded-lg border px-3 py-2 text-sm"
@@ -2289,7 +2289,8 @@ function Workspace() {
                               type="number"
                               min="0"
                               step="0.01"
-                              className="min-w-0 rounded-lg border px-3 py-2 text-sm"
+                              className="min-w-0 rounded-lg border px-3 py-2.5 text-sm"
+                              aria-label="Preço em meticais"
                               placeholder="Preço (MT)"
                               value={productForm.price}
                               onChange={(e) =>
@@ -2297,14 +2298,14 @@ function Workspace() {
                               }
                             />
                             <input
-                              className="min-w-0 rounded-lg border px-3 py-2 text-sm sm:col-span-3"
+                              className="min-w-0 rounded-lg border px-3 py-2.5 text-sm sm:col-span-2 xl:col-span-3"
                               placeholder={t("Descrição adicional")}
                               value={productForm.description}
                               onChange={(e) =>
                                 setProductForm((p) => ({ ...p, description: e.target.value }))
                               }
                             />
-                            <div className="flex min-w-0 items-center gap-3 rounded-lg border border-dashed px-3 py-2 sm:col-span-3">
+                            <div className="flex min-w-0 items-center gap-3 rounded-lg border border-dashed px-3 py-2 sm:col-span-2 xl:col-span-3">
                               <div className="min-w-0 flex-1">
                                 <label className="mb-1 block text-xs font-semibold text-app-muted">
                                   {t("Fotografia do produto (opcional)")}
