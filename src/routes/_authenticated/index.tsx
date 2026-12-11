@@ -91,7 +91,7 @@ function Workspace() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [catalogExpanded, setCatalogExpanded] = useState(true);
+  const [catalogExpanded, setCatalogExpanded] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [selectedArea, setSelectedArea] = useState("");
@@ -1094,6 +1094,7 @@ function Workspace() {
   const navigatePage = (target: Page) => {
     setPage(target);
     setBrandMenu(null);
+    if (!["products", "brands", "categories"].includes(target)) setCatalogExpanded(false);
     if (window.innerWidth < 768) setSidebarOpen(false);
   };
   const areaNames = [...new Set(zones.map((zone) => zone.area))];
@@ -3335,15 +3336,43 @@ function Workspace() {
                               {t(u.active ? "Activo" : "Desactivado")}
                             </p>
                           </div>
-                          <button
-                            onClick={() => {
-                              setEditingUser(u);
-                              setShowUserForm(true);
-                            }}
-                            className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-app-blue"
-                          >
-                            {t("Editar")}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingUser(u);
+                                setShowUserForm(true);
+                              }}
+                              className="rounded-md border px-2.5 py-1.5 text-xs font-medium text-app-blue"
+                            >
+                              {t("Editar")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={u.id === userId}
+                              onClick={() =>
+                                setConfirmation({
+                                  message: "Tem a certeza de que pretende eliminar o utilizador " + u.username + "? Esta acção não pode ser desfeita.",
+                                  action: async () => {
+                                    setBusy(true);
+                                    try {
+                                      const { error } = await supabase.functions.invoke("manage-users", { body: { action: "delete", userId: u.id } });
+                                      if (error) throw error;
+                                      toast.success("Utilizador eliminado.");
+                                      await loadData();
+                                    } catch (error) {
+                                      toast.error(error instanceof Error ? error.message : "Não foi possível eliminar o utilizador.");
+                                    } finally {
+                                      setBusy(false);
+                                    }
+                                  },
+                                })
+                              }
+                              className="rounded-md border border-destructive/30 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
+                              title={u.id === userId ? "Não pode eliminar a sua própria conta" : "Eliminar utilizador"}
+                            >
+                              {t("Eliminar")}
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
