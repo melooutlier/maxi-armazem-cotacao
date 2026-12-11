@@ -1180,16 +1180,6 @@ function Workspace() {
                 );
               })}
             </nav>
-            <button
-              onClick={() => setProfileOpen((value) => !value)}
-              className="flex h-[62px] shrink-0 items-center gap-3 border-t border-app-nav-foreground/10 px-5 text-left"
-            >
-              <span className="grid size-7 place-items-center rounded-full bg-app-nav-foreground text-app-nav">
-                <UserRound className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-xs font-semibold">{username}</span>
-              <ChevronDown className="size-3.5" />
-            </button>
           </aside>
           <div className="min-w-0 flex-1">
             <header className="sticky top-0 z-30 flex h-[54px] items-center justify-between border-b border-app-border bg-card/95 px-6 backdrop-blur">
