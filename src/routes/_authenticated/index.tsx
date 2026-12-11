@@ -2639,66 +2639,47 @@ function Workspace() {
                         + Criar marca
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                      {brands.map((brand) => (
-                        <article key={brand.id} className="app-card relative p-4">
-                          <button
-                            onClick={() => {
-                              setCatalogBrandFilter(brand.id);
-                              navigatePage("products");
-                            }}
-                            className="flex h-32 w-full items-center justify-center overflow-hidden text-center"
-                          >
-                            <span className="break-words text-2xl font-extrabold tracking-tight text-app-text">
-                              {brand.name}
-                            </span>
-                          </button>
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-sm font-bold">{brand.name}</h3>
-                              <p className="mt-1 text-xs text-app-muted">
-                                {products.filter((product) => product.brand_id === brand.id).length}{" "}
-                                produtos
-                              </p>
-                            </div>
+                    <div className="overflow-hidden rounded-xl border border-app-border bg-card">
+                      <div className="hidden grid-cols-[minmax(220px,2fr)_minmax(120px,1fr)_minmax(100px,0.8fr)_minmax(260px,1.5fr)] gap-3 border-b border-app-border bg-muted/40 px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-app-muted lg:grid">
+                        <span>Marca</span><span>Produtos</span><span>Estado</span><span className="text-right">Acções</span>
+                      </div>
+                      <div className="divide-y divide-app-border">
+                        {brands.map((brand) => (
+                          <article key={brand.id} className="grid grid-cols-1 items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/30 sm:px-4 lg:grid-cols-[minmax(220px,2fr)_minmax(120px,1fr)_minmax(100px,0.8fr)_minmax(260px,1.5fr)] lg:gap-3">
                             <button
-                              aria-label={`Opções de ${brand.name}`}
-                              aria-expanded={brandMenu === brand.id}
-                              onClick={() =>
-                                setBrandMenu((current) => (current === brand.id ? null : brand.id))
-                              }
-                              className="grid size-7 shrink-0 place-items-center rounded-md border border-app-border bg-muted/40"
+                              onClick={() => { setCatalogBrandFilter(brand.id); navigatePage("products"); }}
+                              className="flex min-w-0 items-center gap-3 text-left"
+                              title={`Ver produtos da marca ${brand.name}`}
                             >
-                              <MoreHorizontal className="size-4" />
+                              <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-app-shell text-sm font-extrabold uppercase text-app-blue">{brand.name.slice(0,2)}</span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-semibold text-app-text">{brand.name}</span>
+                                <span className="block text-xs text-app-muted">Abrir produtos desta marca</span>
+                              </span>
                             </button>
-                          </div>
-                          {brandMenu === brand.id && (
-                            <div className="app-card absolute right-3 top-36 z-10 w-36 p-1">
+                            <div><span className="text-[10px] font-semibold uppercase text-app-muted lg:hidden">Produtos: </span><span className="text-xs text-app-text">{products.filter((product) => product.brand_id === brand.id).length}</span></div>
+                            <div><span className="text-[10px] font-semibold uppercase text-app-muted lg:hidden">Estado: </span><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${brand.active ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>{brand.active ? "Activa" : "Desactivada"}</span></div>
+                            <div className="flex flex-wrap items-center gap-1.5 border-t border-app-border pt-2 lg:justify-end lg:border-0 lg:pt-0">
                               <button
-                                onClick={() => {
-                                  setEditingBrand(brand);
-                                  setNewBrand(brand.name);
-                                  setShowBrandForm(true);
-                                  setBrandMenu(null);
-                                }}
-                                className="w-full rounded p-2 text-left text-xs hover:bg-muted"
-                              >
-                                Editar
-                              </button>
+                                aria-label={`Editar ${brand.name}`}
+                                onClick={() => { setEditingBrand(brand); setNewBrand(brand.name); setShowBrandForm(true); }}
+                                className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs"
+                              ><Pencil className="size-3.5 text-app-blue"/><span>Editar</span></button>
                               <button
-                                onClick={() => {
-                                  void toggleBrand(brand);
-                                  setBrandMenu(null);
-                                }}
-                                className="w-full rounded p-2 text-left text-xs hover:bg-muted"
-                              >
-                                {brand.active ? "Desactivar" : "Activar"}
-                              </button>
+                                aria-label={`Eliminar ${brand.name}`}
+                                onClick={() => void deleteBrand(brand)}
+                                className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs text-destructive"
+                              ><Trash2 className="size-3.5 text-destructive"/><span>Eliminar</span></button>
+                              <button
+                                aria-label={`${brand.active ? "Desactivar" : "Activar"} ${brand.name}`}
+                                onClick={() => void toggleBrand(brand)}
+                                className="app-secondary-button min-h-8 gap-1 px-2.5 text-xs"
+                              ><span>{brand.active ? "Desactivar" : "Activar"}</span></button>
                             </div>
-                          )}
-                        </article>
-                      ))}
-                      {!brands.length && <Empty text="Ainda não existem marcas." />}
+                          </article>
+                        ))}
+                        {!brands.length && <div className="px-4 py-8 text-center text-sm text-app-muted">Ainda não existem marcas.</div>}
+                      </div>
                     </div>
                     {showBrandForm && (
                       <div
