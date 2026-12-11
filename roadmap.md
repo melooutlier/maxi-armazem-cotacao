@@ -11,7 +11,7 @@
 
 ## Design de referência NESPECTION
 - [x] Reproduzir o menu, cabeçalho, Dashboard, Catálogo, Marcas, Clientes, Rotas, detalhe do cliente e carrinho da imagem enviada, mantendo as funções existentes.
-- [ ] Verificar os ecrãs em computador e telemóvel, corrigir a compilação e executar os testes.
+- [x] Verificar os ecrãs em computador e telemóvel, corrigir a compilação e executar os testes relacionados (47 passam). Dois testes anteriores da otimização de imagens continuam divergentes: esperam 800 px/85%, mas a configuração atual é 1600 px/95%; comportamento deixado intacto neste pedido visual.
 
 ## Otimização de fotografias
 - [x] Criar fila persistente e operações administrativas reversíveis.
